@@ -1,70 +1,94 @@
 # Kara Wisp relay
 
-Kara's relay is a provider-independent Node.js 22 service using `@mercuryworkshop/wisp-js`. It accepts Scramjet Wisp WebSocket connections at `/wisp/`.
+This folder contains the Node.js backend used by Kara's Scramjet frontend. It accepts Wisp WebSocket connections and exposes an HTTP health endpoint.
 
-The frontend is static and can stay on GitHub Pages or Vercel. The relay is a separate service and can run on any host that supports Docker (recommended) or Node.js 22, persistent WebSocket upgrades, and HTTPS.
+Use a **Node.js** hosting option for this service. It is separate from the frontend, which should be deployed from the repository root with the **Vite (React)** framework preset.
 
-## Universal deployment
+## Deploy the backend
 
-The repository root now contains a standard `Dockerfile`. Most container-based hosting platforms can detect it automatically when connected to this repository. No provider-specific adapter or Wisp implementation is required.
-
-Use these settings if the host asks for them:
+Connect the `Lyte3075/kara-proxy` repository to a host that supports Node.js 22 or newer and persistent WebSocket connections.
 
 | Setting | Value |
 | --- | --- |
-| Repository | `Lyte3075/kara-proxy` |
-| Dockerfile | `Dockerfile` (repository root) |
-| Build context | Repository root (`.`) |
-| Runtime | Node.js 22 container |
-| Port | Provider's `PORT` variable, fallback `8080` |
-| Health check | `/health` |
-| WebSocket path | `/wisp/` |
+| Framework / runtime | Node.js |
+| Root directory | `relay` |
+| Install command | `npm install` |
+| Start command | `npm start` |
+| Build command | Leave blank |
+| Output directory | Leave blank |
+| Node version | 22 or newer |
+| Port | Use the port provided by the host |
 
-Environment variables:
+The `package.json` in this folder already has a start script that runs `node server.js`. Most Node.js hosts detect and run this script automatically. If the dashboard has no separate Start Command field, that's fine. The host should use the `start` script from `package.json`.
+
+The server listens on `0.0.0.0` and uses the provider's `PORT` environment variable. It falls back to port `8080` for local use.
+
+## Enzonic setup
+
+For an Enzonic Node.js deployment, use:
+
+| Setting | Value |
+| --- | --- |
+| Framework | Node.js |
+| Root directory | `relay` |
+| Install command | `npm install` |
+| Build command | Leave blank |
+| Output directory | Leave blank |
+
+The relay's `package.json` supplies the `npm start` script. Enzonic should start the service from that script and provide its assigned `PORT`.
+
+Don't set the root directory to the repository root for this service. The backend's package file and server entry point are inside `relay/`.
+
+## Connect Kara to the relay
+
+The relay handles Wisp WebSocket upgrades at `/wisp/`. Use the WSS address exposed by your provider.
+
+Examples:
+
+- Enzonic: `wss://kara-wisp.enzonic.dev/`
+- A provider that routes the WebSocket under the path: `wss://your-service.example/wisp/`
+
+Use the exact address that works for your deployment. The root URL and `/wisp/` URL are not interchangeable unless the host or application is configured to route both.
+
+## Check that it is running
+
+Open `https://your-service.example/health`. A healthy service responds with JSON similar to:
+
+```json
+{
+  "ok": true,
+  "service": "kara-wisp-relay",
+  "protocol": "wisp",
+  "websocketPath": "/wisp/"
+}
+```
+
+This confirms the HTTP server is responding. Test an actual Wisp connection from Kara as well, because the health endpoint does not test WebSocket upgrades.
+
+## Environment variables
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `PORT` | Provider-dependent | Port assigned by the host. Defaults to `8080`. |
-| `ALLOWED_ORIGINS` | Recommended | Comma-separated exact Kara frontend origins, e.g. `https://your-kara-site.example`. No path or trailing slash. |
-| `WISP_TOKEN` | No | Optional shared token. Kara's current no-token configuration leaves this unset. |
+| `ALLOWED_ORIGINS` | Optional | Comma-separated exact frontend origins, without paths or trailing slashes. |
+| `WISP_TOKEN` | Optional | Shared token required on Wisp connection URLs. Leave unset for the current no-token setup. |
 
-The host must:
-- Support persistent WebSocket connections and HTTP Upgrade requests.
-- Forward WebSocket traffic without buffering or short idle timeouts.
-- Provide HTTPS/TLS, so Kara can connect with `wss://`.
-- Pass its assigned port through `PORT`.
+If you set `ALLOWED_ORIGINS`, include the exact origin of the deployed Kara frontend. An origin contains the scheme and hostname, for example `https://kara.example`.
 
-After deployment, take the provider's HTTPS hostname, change `https://` to `wss://`, and append `/wisp/`.
+## Hosting requirements
 
-Example: `wss://your-service.example/wisp/`
+The provider needs to:
 
-Health check: `https://your-service.example/health`
+- Run Node.js 22 or newer.
+- Keep the Node.js process running.
+- Support WebSocket connections and HTTP Upgrade requests.
+- Provide HTTPS for the service.
+- Pass the assigned port through `PORT`.
 
-## Node.js deployment without Docker
+A host that only serves static files cannot run this relay.
 
-If a host supports a native Node.js service, configure:
+## Security
 
-- Runtime: Node.js 22
-- Root / working directory: `relay`
-- Install command: `npm install --omit=dev`
-- Start command: `npm start`
-- Environment: `PORT` (provided by host) and `ALLOWED_ORIGINS`
+A relay without `WISP_TOKEN` is reachable by anyone who knows its address. Origin filtering helps restrict browser use, but it is not authentication because non-browser clients can forge the Origin header.
 
-The relay listens on `0.0.0.0` and uses the assigned `PORT`.
-
-## Existing provider configurations
-
-These existing files are intentionally retained:
-
-- **Render:** root `render.yaml` continues to deploy using `relay/Dockerfile`. No change to the existing Render service is required.
-- **Railway:** root `railway.json` continues to use `relay/Dockerfile`.
-- **Portable Docker image:** root `Dockerfile` is the universal default for other platforms.
-- **Explicit relay image:** `relay/Dockerfile` remains available for providers where you want to specify the path.
-
-The two Dockerfiles package the same relay application. The root one exists for providers that automatically look for `Dockerfile` at the repository root.
-
-## Security note
-
-A public no-token relay can be abused by anyone who can reach it. `ALLOWED_ORIGINS` is useful browser-origin filtering, but the Origin header is not strong authentication because non-browser clients can forge it. Keep the relay private or add real authentication and rate limits before offering it as a public shared service.
-
-The current relay blocks private, loopback, and direct-IP destinations, restricts destination ports to 80 and 443, and limits concurrent streams. Do not expose an unprotected relay as a public service for strangers.
+The relay blocks private, loopback, and direct-IP destinations, allows destination ports 80 and 443, and limits concurrent streams. Don't treat those restrictions as a substitute for access control if you make the relay public.
