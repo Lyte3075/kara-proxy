@@ -84,6 +84,38 @@ jobs:
             exit 1
           fi
 
+  vercel-commit-status:
+    name: Vercel commit checks
+    if: always() && github.event_name != 'deployment_status'
+    needs: build-check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - name: Read Vercel statuses for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          response="$(gh api "repos/$REPOSITORY/commits/$SHA/status")"
+          echo "$response" | jq -r '
+            ["## Vercel commit checks", "",
+             "- Commit: " + env.SHA, "",
+             (if ([.statuses[] | select(.context | startswith("Vercel"))] | length) == 0
+              then "No Vercel status has been reported for this commit yet."
+              else (.statuses[] | select(.context | startswith("Vercel")) |
+                "- " + .context + ": **" + (.state | ascii_upcase) + "**" +
+                (if .target_url then " ([details](" + .target_url + "))" else "" end))
+              end)
+            ] | .[]
+          ' >> "$GITHUB_STEP_SUMMARY"
+          echo "$response" | jq -e '[.statuses[] | select(.context | startswith("Vercel"))] | length > 0' >/dev/null || {
+            echo "::notice::Vercel has not reported a status for this commit yet."
+          }
+
   deployment-report:
     name: Vercel deployment status
     if: github.event_name == 'deployment_status'
