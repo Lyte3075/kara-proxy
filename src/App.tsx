@@ -106,7 +106,11 @@ function App() {
 
   const handleBrandTap = () => {
     handleHome();
-    if (palsUnlocked) return;
+    // Once unlocked, the brand button also reopens the Proxy Pals picker.
+    if (palsUnlocked) {
+      setPalPickerOpen(true);
+      return;
+    }
     const now = Date.now();
     // Give touch users a comfortable window to complete the seven-tap unlock.
     if (!palTapRef.current.startedAt || now - palTapRef.current.startedAt > 6000) {
