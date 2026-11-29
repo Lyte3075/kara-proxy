@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Clock, Settings as SettingsIcon, HelpCircle, KeyRound, BarChart3, Bug } from "lucide-react";
+import { Clock, Settings as SettingsIcon, Bug } from "lucide-react";
 import SiteInspector from "@/proxy/SiteInspector";
 import AddressBar from "@/proxy/AddressBar";
 import ProxyView from "@/proxy/ProxyView";
@@ -109,7 +109,10 @@ function App() {
     handleHome();
     if (palsUnlocked) return;
     const now = Date.now();
-    if (now - palTapRef.current.startedAt > 2500) palTapRef.current = { count: 0, startedAt: now };
+    // Give touch users a comfortable window to complete the seven-tap unlock.
+    if (!palTapRef.current.startedAt || now - palTapRef.current.startedAt > 6000) {
+      palTapRef.current = { count: 0, startedAt: now };
+    }
     palTapRef.current.count += 1;
     if (palTapRef.current.count >= 7) {
       setPalsUnlocked(true);
@@ -330,12 +333,8 @@ function App() {
         </button>
         <AddressBar value={input} loading={activeTab.loading} canGoBack={canGoBack} canGoForward={canGoForward} onChange={setInput} onSubmit={(v) => navigateTo(v)} onBack={goBack} onForward={goForward} onReload={reload} proxied={proxied} searchEngine={searchEngine} />
         <div className="flex items-center gap-0.5 shrink-0">
-          <IconButton label="Stats" onClick={() => { setStatsOpen((o) => !o); setHistoryOpen(false); }}><BarChart3 size={18} className={statsOpen ? "text-[var(--accent)]" : ""} /></IconButton>
-          <IconButton label="Inspector" onClick={() => { setInspectorOpen((open) => !open); setStatsOpen(false); setHistoryOpen(false); }}><Bug size={18} className={inspectorOpen ? "text-[var(--accent)]" : ""} /></IconButton>
-          <IconButton label="Vault" onClick={() => setVaultOpen(true)}><KeyRound size={18} className={vaultOpen ? "text-[var(--accent)]" : ""} /></IconButton>
+          <IconButton label="Web inspector" onClick={() => { setInspectorOpen((open) => !open); setStatsOpen(false); setHistoryOpen(false); }}><Bug size={18} className={inspectorOpen ? "text-[var(--accent)]" : ""} /></IconButton>
           <IconButton label="History" onClick={() => { setHistoryOpen((o) => !o); setStatsOpen(false); }}><Clock size={18} className={historyOpen ? "text-[var(--accent)]" : ""} /></IconButton>
-          <IconButton label="Deploy guide" onClick={() => setHelpOpen(true)}><HelpCircle size={18} /></IconButton>
-          {palsUnlocked && <IconButton label="Proxy Pals" onClick={() => setPalPickerOpen(true)}>✦</IconButton>}
           <IconButton label="Settings" onClick={() => setSettingsOpen(true)}><SettingsIcon size={18} /></IconButton>
         </div>
       </header>
