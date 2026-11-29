@@ -190,11 +190,11 @@ function App() {
     newHistory.push(finalTarget);
     const frameTarget = settings.translateEnabled ? buildTranslatedPageUrl(finalTarget, settings.translateLanguage) : finalTarget;
     let initialTitle = finalTarget;
-    try { initialTitle = new URL(finalTarget).hostname.replace(/^www\\./, "") || finalTarget; } catch {}
+    try { initialTitle = new URL(finalTarget).hostname.replace(/^www\./, "") || finalTarget; } catch {}
     updateTab(tabId, { title: initialTitle, url: finalTarget, iframeUrl: frameTarget, loading: true, error: null, history: newHistory, navIdx: newHistory.length - 1 });
     if (tabId === activeTabId) setInput(finalTarget);
     setStatsOpen(false); setHistoryOpen(false);
-    setHistory((prev) => { const entry: HistoryEntry = { url: finalTarget, displayUrl: finalTarget.replace(/^https?:\\/\\//, ""), title: finalTarget.replace(/^https?:\\/\\//, ""), ts: Date.now() }; return [entry, ...prev.filter((h) => h.url !== finalTarget)].slice(0, 100); });
+    setHistory((prev) => { const entry: HistoryEntry = { url: finalTarget, displayUrl: finalTarget.replace(/^https?:\/\//, ""), title: finalTarget.replace(/^https?:\/\//, ""), ts: Date.now() }; return [entry, ...prev.filter((h) => h.url !== finalTarget)].slice(0, 100); });
   }, [tabs, activeTabId, searchEngine, settings.translateEnabled, settings.translateLanguage, updateTab]);
 
   const goBack = useCallback(() => { if (activeTab.navIdx <= 0) return; const i = activeTab.navIdx - 1; const t = activeTab.history[i]; const frameTarget = settings.translateEnabled ? buildTranslatedPageUrl(t, settings.translateLanguage) : t; updateActiveTab({ navIdx: i, url: t, iframeUrl: frameTarget, loading: true, error: null }); setInput(t); }, [activeTab, settings.translateEnabled, settings.translateLanguage, updateActiveTab]);
@@ -217,7 +217,7 @@ function App() {
     if (tabId === activeTabId && document.activeElement?.id !== "kara-address-input") setInput(pageUrl);
     setHistory((current) => [{
       url: pageUrl,
-      displayUrl: pageUrl.replace(/^https?:\\/\\//, ""),
+      displayUrl: pageUrl.replace(/^https?:\/\//, ""),
       title: title || pageUrl,
       ts: Date.now(),
     }, ...current.filter((entry) => entry.url !== pageUrl)].slice(0, 100));
@@ -250,7 +250,7 @@ function App() {
   const addCustomEngine = useCallback((name: string, url: string) => {
     const id = `custom-${uid()}`;
     let host = "custom";
-    try { host = new URL(url.replace("%s", "test")).hostname.replace(/^www\\./, ""); } catch {}
+    try { host = new URL(url.replace("%s", "test")).hostname.replace(/^www\./, ""); } catch {}
     setCustomEngines((p) => [...p, { id, name, searchUrl: url, host, custom: true }]);
   }, []);
   const removeCustomEngine = useCallback((id: string) => setCustomEngines((p) => p.filter((e) => e.id !== id)), []);
