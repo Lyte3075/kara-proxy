@@ -4,13 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title></title>
-<style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style>
+<title>Open Kara's Proxy in about:blank</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#08090d;color:#f5f5f5;font:16px system-ui,sans-serif}
+body{display:grid;place-items:center;padding:24px}main{width:min(100%,440px);text-align:center}
+img{width:64px;height:64px;border-radius:16px;margin-bottom:18px}h1{font-size:24px;margin:0 0 10px}
+p{color:#a1a1aa;line-height:1.55;margin:0 0 24px}button{border:0;border-radius:12px;padding:13px 20px;background:#dc2626;color:white;font:600 15px system-ui;cursor:pointer}
+small{display:block;color:#71717a;margin-top:16px;line-height:1.5}
+</style>
 </head>
 <body>
+<main>
+<img src="/Kara.png" alt="">
+<h1>Open Kara's Proxy in about:blank</h1>
+<p>Launch the proxy in a separate blank-looking tab. It uses this site's current domain automatically.</p>
+<button id="launch" type="button">Open proxy in about:blank</button>
+<small id="hint">Your browser may block new tabs unless you tap the button.</small>
+</main>
 <script>
-  // Briefly render a completely black page, then replace this tab with about:blank.
-  window.location.replace("about:blank");
+document.getElementById("launch").addEventListener("click", () => {
+  const proxyUrl = new URL("/", window.location.href).href;
+  const blank = window.open("about:blank", "_blank");
+  if (!blank) {
+    document.getElementById("hint").textContent = "The new tab was blocked. Allow pop-ups for this site, then try again.";
+    return;
+  }
+  blank.document.open();
+  blank.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title></title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}iframe{display:block;width:100%;height:100%;border:0}</style></head><body><iframe allow="clipboard-read; clipboard-write; fullscreen"></iframe></body></html>');
+  blank.document.close();
+  blank.document.querySelector("iframe").src = proxyUrl;
+  blank.focus();
+});
 </script>
 </body>
 </html>
