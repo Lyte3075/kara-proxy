@@ -6,7 +6,7 @@ function isPublicWebUrl(value) {
     if (url.protocol !== "https:" && url.protocol !== "http:") return false;
     const host = url.hostname.toLowerCase();
     if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return false;
-    if (/^(\\d{1,3}\\.){3}\\d{1,3}$/.test(host) || host.includes(":")) return false;
+    if (/^(\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(":")) return false;
     return true;
   } catch {
     return false;
@@ -18,7 +18,7 @@ function getCandidates(target) {
   const candidates = [original.href];
 
   // Only expand standard site favicon requests. Custom image URLs remain exact.
-  if (/^\\/favicon\\.ico$/i.test(original.pathname)) {
+  if (/^\/favicon\.ico$/i.test(original.pathname)) {
     const origin = original.origin;
     candidates.push(
       `${origin}/favicon.png`,
