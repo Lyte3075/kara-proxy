@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, Settings as SettingsIcon, Bug } from "lucide-react";
-import SiteInspector from "@/proxy/SiteInspector";
 import AddressBar from "@/proxy/AddressBar";
 import ProxyView from "@/proxy/ProxyView";
 import HistoryPanel from "@/proxy/HistoryPanel";
@@ -203,8 +202,6 @@ function App() {
   const goBack = useCallback(() => { if (activeTab.navIdx <= 0) return; const i = activeTab.navIdx - 1; const t = activeTab.history[i]; const frameTarget = settings.translateEnabled ? buildTranslatedPageUrl(t, settings.translateLanguage) : t; updateActiveTab({ navIdx: i, url: t, iframeUrl: frameTarget, loading: true, error: null }); setInput(t); }, [activeTab, settings.translateEnabled, settings.translateLanguage, updateActiveTab]);
   const goForward = useCallback(() => { if (activeTab.navIdx >= activeTab.history.length - 1) return; const i = activeTab.navIdx + 1; const t = activeTab.history[i]; const frameTarget = settings.translateEnabled ? buildTranslatedPageUrl(t, settings.translateLanguage) : t; updateActiveTab({ navIdx: i, url: t, iframeUrl: frameTarget, loading: true, error: null }); setInput(t); }, [activeTab, settings.translateEnabled, settings.translateLanguage, updateActiveTab]);
   const reload = useCallback(() => { if (activeTab.url) { updateActiveTab({ loading: true }); const c = settings.translateEnabled ? buildTranslatedPageUrl(activeTab.url, settings.translateLanguage) : activeTab.url; updateActiveTab({ iframeUrl: null }); requestAnimationFrame(() => updateActiveTab({ iframeUrl: c })); } }, [activeTab, settings.translateEnabled, settings.translateLanguage, updateActiveTab]);
-  const handleLoad = useCallback(() => updateActiveTab({ loading: false }), [updateActiveTab]);
-  const handleProxyError = useCallback((message: string) => updateActiveTab({ loading: false, error: message }), [updateActiveTab]);
   const handleProxiedNavigation = useCallback((tabId: string, url: string, title: string) => {
     const pageUrl = restoreOriginalPageUrl(url);
     setTabs((current) => current.map((tab) => {
