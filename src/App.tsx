@@ -99,6 +99,9 @@ function App() {
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [proxyPalsEnabled, setProxyPalsEnabled] = useState(() => { try { return localStorage.getItem("kara.proxyPals.enabled") === "true"; } catch { return false; } });
   const [mascotAction, setMascotAction] = useState("idle");
+  const [palsUnlocked, setPalsUnlocked] = useState(() => { try { return localStorage.getItem("kara.proxyPals.unlocked") === "true"; } catch { return false; } });
+  const [selectedPal, setSelectedPal] = useState(() => { try { return localStorage.getItem("kara.proxyPals.selected") || "theme"; } catch { return "theme"; } });
+  const [palPickerOpen, setPalPickerOpen] = useState(false);
   const [autofillPayload, setAutofillPayload] = useState<{ username: string; password: string; nonce: number } | null>(null);
 
   const searchEngine = useMemo(() => getSearchEngine(settings.searchEngineId, customEngines), [settings.searchEngineId, customEngines]);
@@ -130,6 +133,18 @@ function App() {
 
   useEffect(() => saveHistory(history), [history]);
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.enabled", String(proxyPalsEnabled)); } catch {} }, [proxyPalsEnabled]);
+  useEffect(() => { try { localStorage.setItem("kara.proxyPals.unlocked", String(palsUnlocked)); } catch {} }, [palsUnlocked]);
+  useEffect(() => { try { localStorage.setItem("kara.proxyPals.selected", selectedPal); } catch {} }, [selectedPal]);
+  useEffect(() => {
+    let typed = "";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test((event.target as HTMLElement)?.tagName || "")) return;
+      typed = (typed + event.key.toLowerCase()).slice(-4);
+      if (typed === "kara" && !palsUnlocked) { setPalsUnlocked(true); setPalPickerOpen(true); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [palsUnlocked]);
   useEffect(() => { const handler = (event: Event) => { const detail = (event as CustomEvent<{ action?: string }>).detail; if (detail?.action) setMascotAction(detail.action); }; window.addEventListener("kara:mascot-action", handler); return () => window.removeEventListener("kara:mascot-action", handler); }, []);
   useEffect(() => { if (activeTab.error) setMascotAction("error"); else if (activeTab.loading) setMascotAction("loading"); else if (activeTab.url) setMascotAction("happy"); else setMascotAction("idle"); }, [activeTab.error, activeTab.loading, activeTab.url]);
   useEffect(() => saveSettings(settings), [settings]);
@@ -315,6 +330,7 @@ function App() {
   const canGoForward = activeTab.navIdx < activeTab.history.length - 1;
   const showStartPage = !activeTab.iframeUrl && !activeTab.error && !statsOpen;
   const mascotByTheme: Record<string, string> = { red: "kara", blue: "bert", green: "emily", amber: "amber", violet: "james", black: "lyte" };
+  const activeMascot = selectedPal === "theme" ? (mascotByTheme[settings.themeColor] ?? "kara") : selectedPal;
 
   return (
     <div className="h-screen flex flex-col bg-[var(--bg-base)] text-[var(--text-primary)] overflow-hidden">
@@ -342,7 +358,7 @@ function App() {
           <IconButton label="Deploy guide" onClick={() => setHelpOpen(true)}>
             <HelpCircle size={18} />
           </IconButton>
-          <IconButton label={proxyPalsEnabled ? "Hide Proxy Pals" : "Show Proxy Pals"} onClick={() => setProxyPalsEnabled((enabled) => !enabled)}><span className={proxyPalsEnabled ? "text-[var(--accent)]" : ""}>✦</span></IconButton>
+          {palsUnlocked && <IconButton label="Proxy Pals" onClick={() => setPalPickerOpen(true)}>✦</IconButton>}
           <IconButton label="Settings" onClick={() => setSettingsOpen(true)}>
             <SettingsIcon size={18} />
           </IconButton>
@@ -392,7 +408,8 @@ function App() {
         onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }}
       />
 
-      <ProxyPal enabled={proxyPalsEnabled} mascot={mascotByTheme[settings.themeColor] ?? "kara"} action={mascotAction} />
+      <ProxyPal enabled={palsUnlocked && proxyPalsEnabled} mascot={activeMascot} action={mascotAction} />
+      {palsUnlocked && palPickerOpen && <div className="fixed inset-0 z-[2147483646] flex items-center justify-center bg-black/70 p-4"><section className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl" style={{ background: "var(--bg-base)", borderColor: "var(--border-primary)" }}><div className="flex items-center justify-between mb-4"><h2 className="font-bold text-lg">Proxy Pals</h2><button onClick={() => setPalPickerOpen(false)} aria-label="Close">✕</button></div><label className="block text-sm mb-2">Choose your companion</label><select className="w-full rounded-lg p-3 mb-4" value={selectedPal} onChange={(e) => setSelectedPal(e.target.value)}><option value="theme">Follow current theme</option><option value="kara">Kara · Crimson</option><option value="bert">Bert · Azure</option><option value="emily">Emily · Emerald</option><option value="amber">Amber · Amber</option><option value="james">James · Violet</option><option value="lyte">Lyte</option></select><label className="flex items-center gap-2 text-sm mb-4"><input type="checkbox" checked={proxyPalsEnabled} onChange={(e) => setProxyPalsEnabled(e.target.checked)} /> Show my Proxy Pal</label><p className="text-xs mb-4" style={{ color: "var(--text-muted)" }}>Your companion can be dragged around the screen. Your choice is saved on this device.</p><button className="w-full rounded-lg p-2.5 font-semibold" style={{ background: "var(--accent)", color: "white" }} onClick={() => setPalPickerOpen(false)}>Done</button></section></div>}
 
       <VaultPanel open={vaultOpen} encryptedVault={encryptedVault} onClose={() => setVaultOpen(false)} onVaultChange={handleVaultChange} entries={vaultEntries} onEntriesChange={handleEntriesChange} onAutofill={handleAutofill} />
       <DeployHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
