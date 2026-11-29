@@ -9,6 +9,11 @@
       "id": "kara-render",
       "name": "Kara Proxy Wisp (Render)",
       "url": "wss://kara-wisp-relay-p9eh.onrender.com/wisp/"
+    },
+    {
+      "id": "kara-experimental",
+      "name": "Kara Wisp (Experimental)",
+      "url": "wss://kara-wisp-experimental.enzonic.dev/"
     }
   ],
   "shortcuts": [
@@ -36,6 +41,11 @@
       "id": "poki",
       "title": "Poki",
       "url": "https://poki.com/"
+    },
+    {
+      "id": "reanime",
+      "title": "RE:ANIME",
+      "url": "https://reanime.to/"
     },
     {
       "id": "github",
