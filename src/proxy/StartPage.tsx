@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck, Zap, Lock, BookOpen, Plus, X, Star as StarIcon } from "lucide-react";
+import { BookOpen, Plus, X, Star as StarIcon } from "lucide-react";
 import type { Shortcut, Bookmark } from "@/proxy/types";
 import { initialOf, hostnameOf } from "@/proxy/utils";
 
@@ -29,17 +29,10 @@ export default function StartPage({ shortcuts, bookmarks, onLaunch, onAddShortcu
           >
             <img src="/Kara.png" alt="Kara" className="w-full h-full object-cover rounded-2xl" />
           </div>
-          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight mb-2">Kara</h1>
+          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight mb-2">Kara's Proxy</h1>
           <p className="text-[var(--text-muted)] max-w-md mx-auto leading-relaxed">
             A private, relay-backed browser. Type a URL above or pick a shortcut below.
           </p>
-        </div>
-
-        {/* Feature row */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-12">
-          <Feature icon={<ShieldCheck size={16} />} title="Private" desc="Sites see the relay, not you" />
-          <Feature icon={<Zap size={16} />} title="Fast" desc="Edge-cached relay" />
-          <Feature icon={<Lock size={16} />} title="Yours" desc="Deploy your own relay free" />
         </div>
 
         {/* Shortcuts */}
@@ -118,18 +111,6 @@ function SectionHeader({ title, action }: { title: string; action?: React.ReactN
     <div className="flex items-center justify-between mb-3 px-1">
       <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-bright)] opacity-70">{title}</h2>
       {action}
-    </div>
-  );
-}
-
-function Feature({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
-  return (
-    <div className="rounded-xl border p-3.5" style={{ borderColor: "var(--border-faint)", background: "var(--bg-surface)" }}>
-      <div className="flex items-center gap-2 mb-1">
-        <span className="text-[var(--accent)]">{icon}</span>
-        <span className="text-sm font-medium text-[var(--text-primary)]">{title}</span>
-      </div>
-      <p className="text-xs text-[var(--text-muted)] leading-relaxed">{desc}</p>
     </div>
   );
 }
