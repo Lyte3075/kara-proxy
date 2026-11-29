@@ -106,18 +106,13 @@ function App() {
 
   const handleBrandTap = () => {
     handleHome();
-    // Once unlocked, the brand button also reopens the Proxy Pals picker.
-    if (palsUnlocked) {
-      setPalPickerOpen(true);
-      return;
-    }
     const now = Date.now();
-    // Give touch users a comfortable window to complete the seven-tap unlock.
+    // Require nine taps every time, even if Proxy Pals were unlocked before.
     if (!palTapRef.current.startedAt || now - palTapRef.current.startedAt > 6000) {
       palTapRef.current = { count: 0, startedAt: now };
     }
     palTapRef.current.count += 1;
-    if (palTapRef.current.count >= 7) {
+    if (palTapRef.current.count >= 9) {
       setPalsUnlocked(true);
       setPalPickerOpen(true);
       palTapRef.current = { count: 0, startedAt: 0 };
