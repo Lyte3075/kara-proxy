@@ -9,8 +9,6 @@ import type {
   BackupFile,
   BrowserTab,
   ProxyStats,
-  ThemeColor,
-  ThemeMode,
   CustomPalette,
   SpeedTestResult,
 } from "./types";
@@ -173,7 +171,7 @@ export function restoreOriginalPageUrl(target: string): string {
     const suffix = ".translate.goog";
     if (!url.hostname.endsWith(suffix)) return target;
     const translatedHost = url.hostname.slice(0, -suffix.length);
-    url.hostname = translatedHost.replace(/--/g, "\u0000").replace(/-/g, ".").replace(/\u0000/g, "-");
+    url.hostname = translatedHost.replace(/--/g, "__KARA_HYPHEN__").replace(/-/g, ".").replace(/__KARA_HYPHEN__/g, "-");
     for (const key of ["_x_tr_sl", "_x_tr_tl", "_x_tr_hl", "_x_tr_pto", "_x_tr_sch", "_x_tr_hist"]) {
       url.searchParams.delete(key);
     }
