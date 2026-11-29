@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, Settings as SettingsIcon, HelpCircle, KeyRound, BarChart3, Bug } from "lucide-react";
 import SiteInspector from "@/proxy/SiteInspector";
 import AddressBar from "@/proxy/AddressBar";
@@ -102,23 +102,33 @@ function App() {
   const [palsUnlocked, setPalsUnlocked] = useState(() => { try { return localStorage.getItem("kara.proxyPals.unlocked") === "true"; } catch { return false; } });
   const [selectedPal, setSelectedPal] = useState(() => { try { return localStorage.getItem("kara.proxyPals.selected") || "theme"; } catch { return "theme"; } });
   const [palPickerOpen, setPalPickerOpen] = useState(false);
+  const palTapRef = useRef({ count: 0, startedAt: 0 });
   const [autofillPayload, setAutofillPayload] = useState<{ username: string; password: string; nonce: number } | null>(null);
+
+  const handleBrandTap = () => {
+    handleHome();
+    if (palsUnlocked) return;
+    const now = Date.now();
+    if (now - palTapRef.current.startedAt > 2500) palTapRef.current = { count: 0, startedAt: now };
+    palTapRef.current.count += 1;
+    if (palTapRef.current.count >= 7) {
+      setPalsUnlocked(true);
+      setPalPickerOpen(true);
+      palTapRef.current = { count: 0, startedAt: 0 };
+    }
+  };
 
   const searchEngine = useMemo(() => getSearchEngine(settings.searchEngineId, customEngines), [settings.searchEngineId, customEngines]);
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
 
-  // Apply the optional tab title and favicon cloak. Replace every declared icon
-  // and cache-bust the URL so Safari does not keep showing the previous favicon.
   useEffect(() => {
     const enabled = settings.tabCloakEnabled;
     document.title = enabled && settings.tabCloakTitle.trim()
       ? settings.tabCloakTitle.trim()
       : "Kara's Proxy";
-
     applyTabFavicon(enabled ? settings.tabCloakFavicon : "/Kara.png");
   }, [settings.tabCloakEnabled, settings.tabCloakTitle, settings.tabCloakFavicon]);
 
-  // Apply theme to <html>
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-theme-color", settings.themeColor);
@@ -155,7 +165,6 @@ function App() {
   useEffect(() => saveStats(stats), [stats]);
   useEffect(() => saveCustomPalettes(customPalettes), [customPalettes]);
 
-  // Keep the current tab session recoverable if iOS reloads or restores this page.
   useEffect(() => {
     try {
       sessionStorage.setItem("kara.openTabs", JSON.stringify({ tabs, activeTabId }));
@@ -195,7 +204,7 @@ function App() {
     updateTab(tabId, { title: initialTitle, url: finalTarget, iframeUrl: frameTarget, loading: true, error: null, history: newHistory, navIdx: newHistory.length - 1 });
     if (tabId === activeTabId) setInput(finalTarget);
     setStatsOpen(false); setHistoryOpen(false);
-    setHistory((prev) => { const entry: HistoryEntry = { url: finalTarget, displayUrl: finalTarget.replace(/^https?:\/\//, ""), title: finalTarget.replace(/^https?:\/\//, ""), ts: Date.now() }; return [entry, ...prev.filter((h) => h.url !== finalTarget)].slice(0, 100); });
+    setHistory((prev) => { const entry: HistoryEntry = { url: finalTarget, displayUrl: finalTarget.replace(/^https?:\\/\\//, ""), title: finalTarget.replace(/^https?:\\/\\//, ""), ts: Date.now() }; return [entry, ...prev.filter((h) => h.url !== finalTarget)].slice(0, 100); });
   }, [tabs, activeTabId, searchEngine, settings.translateEnabled, settings.translateLanguage, updateTab]);
 
   const goBack = useCallback(() => { if (activeTab.navIdx <= 0) return; const i = activeTab.navIdx - 1; const t = activeTab.history[i]; const frameTarget = settings.translateEnabled ? buildTranslatedPageUrl(t, settings.translateLanguage) : t; updateActiveTab({ navIdx: i, url: t, iframeUrl: frameTarget, loading: true, error: null }); setInput(t); }, [activeTab, settings.translateEnabled, settings.translateLanguage, updateActiveTab]);
@@ -218,7 +227,7 @@ function App() {
     if (tabId === activeTabId && document.activeElement?.id !== "kara-address-input") setInput(pageUrl);
     setHistory((current) => [{
       url: pageUrl,
-      displayUrl: pageUrl.replace(/^https?:\/\//, ""),
+      displayUrl: pageUrl.replace(/^https?:\\/\\//, ""),
       title: title || pageUrl,
       ts: Date.now(),
     }, ...current.filter((entry) => entry.url !== pageUrl)].slice(0, 100));
@@ -251,7 +260,7 @@ function App() {
   const addCustomEngine = useCallback((name: string, url: string) => {
     const id = `custom-${uid()}`;
     let host = "custom";
-    try { host = new URL(url.replace("%s", "test")).hostname.replace(/^www\./, ""); } catch {}
+    try { host = new URL(url.replace("%s", "test")).hostname.replace(/^www\\./, ""); } catch {}
     setCustomEngines((p) => [...p, { id, name, searchUrl: url, host, custom: true }]);
   }, []);
   const removeCustomEngine = useCallback((id: string) => setCustomEngines((p) => p.filter((e) => e.id !== id)), []);
@@ -278,25 +287,16 @@ function App() {
     setCustomEngines([]); setCustomPalettes([]);
     setStats({ bytesDownloaded: 0, requestsMade: 0, blockedRequests: 0, sessionStart: Date.now(), speedSamples: [], recentBlocks: [], customBlocklist: [], allowedDomains: [] });
     setSpeedTests([]);
-
-    // Remove every browser-managed storage layer available to this origin.
-    // Safari does not expose an API for clearing its own cookies/site-data UI.
     try {
       if ("caches" in window) {
         const cacheNames = await window.caches.keys();
         await Promise.all(cacheNames.map((name) => window.caches.delete(name)));
       }
-    } catch (error) {
-      console.warn("[Kara] Could not clear every Cache Storage entry.", error);
-    }
-
+    } catch (error) { console.warn("[Kara] Could not clear every Cache Storage entry.", error); }
     try {
       const registrations = await navigator.serviceWorker?.getRegistrations();
       await Promise.all((registrations ?? []).map((registration) => registration.unregister()));
-    } catch (error) {
-      console.warn("[Kara] Could not unregister every service worker.", error);
-    }
-
+    } catch (error) { console.warn("[Kara] Could not unregister every service worker.", error); }
     try {
       const idb = indexedDB as IDBFactory & { databases?: () => Promise<Array<{ name?: string | null }>> };
       const databases = await idb.databases?.();
@@ -309,10 +309,7 @@ function App() {
           request.onblocked = () => resolve();
         });
       }));
-    } catch (error) {
-      console.warn("[Kara] Could not enumerate or clear every IndexedDB database.", error);
-    }
-
+    } catch (error) { console.warn("[Kara] Could not enumerate or clear every IndexedDB database.", error); }
     try { localStorage.clear(); } catch {}
     try { sessionStorage.clear(); } catch {}
     window.location.reload();
@@ -335,7 +332,7 @@ function App() {
   return (
     <div className="h-screen flex flex-col bg-[var(--bg-base)] text-[var(--text-primary)] overflow-hidden">
       <header className="flex items-center gap-2 px-3 py-2.5 border-b shrink-0" style={{ borderColor: "var(--border-primary)", background: "var(--bg-base)" }}>
-        <button onClick={handleHome} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--btn-hover)] transition shrink-0" aria-label="Home">
+        <button onClick={handleBrandTap} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--btn-hover)] transition shrink-0" aria-label="Home">
           <span className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center shadow-lg" style={{ background: "var(--accent-grad-from)", boxShadow: "0 4px 12px var(--accent-shadow)" }}>
             <img src="/Kara.png" alt="Kara" className="w-full h-full object-cover" />
           </span>
@@ -343,30 +340,17 @@ function App() {
         </button>
         <AddressBar value={input} loading={activeTab.loading} canGoBack={canGoBack} canGoForward={canGoForward} onChange={setInput} onSubmit={(v) => navigateTo(v)} onBack={goBack} onForward={goForward} onReload={reload} proxied={proxied} searchEngine={searchEngine} />
         <div className="flex items-center gap-0.5 shrink-0">
-          <IconButton label="Stats" onClick={() => { setStatsOpen((o) => !o); setHistoryOpen(false); }}>
-            <BarChart3 size={18} className={statsOpen ? "text-[var(--accent)]" : ""} />
-          </IconButton>
-          <IconButton label="Inspector" onClick={() => { setInspectorOpen((open) => !open); setStatsOpen(false); setHistoryOpen(false); }}>
-            <Bug size={18} className={inspectorOpen ? "text-[var(--accent)]" : ""} />
-          </IconButton>
-          <IconButton label="Vault" onClick={() => setVaultOpen(true)}>
-            <KeyRound size={18} className={vaultOpen ? "text-[var(--accent)]" : ""} />
-          </IconButton>
-          <IconButton label="History" onClick={() => { setHistoryOpen((o) => !o); setStatsOpen(false); }}>
-            <Clock size={18} className={historyOpen ? "text-[var(--accent)]" : ""} />
-          </IconButton>
-          <IconButton label="Deploy guide" onClick={() => setHelpOpen(true)}>
-            <HelpCircle size={18} />
-          </IconButton>
+          <IconButton label="Stats" onClick={() => { setStatsOpen((o) => !o); setHistoryOpen(false); }}><BarChart3 size={18} className={statsOpen ? "text-[var(--accent)]" : ""} /></IconButton>
+          <IconButton label="Inspector" onClick={() => { setInspectorOpen((open) => !open); setStatsOpen(false); setHistoryOpen(false); }}><Bug size={18} className={inspectorOpen ? "text-[var(--accent)]" : ""} /></IconButton>
+          <IconButton label="Vault" onClick={() => setVaultOpen(true)}><KeyRound size={18} className={vaultOpen ? "text-[var(--accent)]" : ""} /></IconButton>
+          <IconButton label="History" onClick={() => { setHistoryOpen((o) => !o); setStatsOpen(false); }}><Clock size={18} className={historyOpen ? "text-[var(--accent)]" : ""} /></IconButton>
+          <IconButton label="Deploy guide" onClick={() => setHelpOpen(true)}><HelpCircle size={18} /></IconButton>
           {palsUnlocked && <IconButton label="Proxy Pals" onClick={() => setPalPickerOpen(true)}>✦</IconButton>}
-          <IconButton label="Settings" onClick={() => setSettingsOpen(true)}>
-            <SettingsIcon size={18} />
-          </IconButton>
+          <IconButton label="Settings" onClick={() => setSettingsOpen(true)}><SettingsIcon size={18} /></IconButton>
         </div>
       </header>
 
       <TabBar tabs={tabs} activeTabId={activeTabId} onSelect={selectTab} onClose={closeTab} onNew={newTab} />
-
       {showStartPage && !historyOpen ? (
         <StartPage shortcuts={shortcuts} bookmarks={bookmarks} onLaunch={(u) => navigateTo(u)} onAddShortcut={addShortcut} onRemoveShortcut={removeShortcut} onAddBookmark={addBookmark} onRemoveBookmark={removeBookmark} onShowHelp={() => setHelpOpen(true)} />
       ) : statsOpen ? (
@@ -376,37 +360,10 @@ function App() {
       ) : null}
 
       {tabs.map((tab) => (
-        <ProxyView
-          key={tab.id}
-          iframeUrl={tab.iframeUrl}
-          relay={settings.relay}
-          relayToken={settings.relayToken}
-          blockTrackers={settings.blockTrackers}
-          blockedDomains={blockedDomains}
-          loading={tab.loading}
-          error={tab.error}
-          hidden={tab.id !== activeTabId || showStartPage || statsOpen || historyOpen}
-          onLoad={() => updateTab(tab.id, { loading: false })}
-          onError={(message) => updateTab(tab.id, { loading: false, error: message })}
-          onHome={() => {
-            updateTab(tab.id, { url: null, iframeUrl: null, loading: false, error: null });
-            if (tab.id === activeTabId) setInput("");
-          }}
-          onNavigate={(url, title) => handleProxiedNavigation(tab.id, url, title)}
-          onRelayChange={handleRelayChange}
-          autofillPayload={tab.id === activeTabId ? autofillPayload : null}
-          inspectorOpen={tab.id === activeTabId && inspectorOpen}
-          onCloseInspector={() => setInspectorOpen(false)}
-        />
+        <ProxyView key={tab.id} iframeUrl={tab.iframeUrl} relay={settings.relay} relayToken={settings.relayToken} blockTrackers={settings.blockTrackers} blockedDomains={blockedDomains} loading={tab.loading} error={tab.error} hidden={tab.id !== activeTabId || showStartPage || statsOpen || historyOpen} onLoad={() => updateTab(tab.id, { loading: false })} onError={(message) => updateTab(tab.id, { loading: false, error: message })} onHome={() => { updateTab(tab.id, { url: null, iframeUrl: null, loading: false, error: null }); if (tab.id === activeTabId) setInput(""); }} onNavigate={(url, title) => handleProxiedNavigation(tab.id, url, title)} onRelayChange={handleRelayChange} autofillPayload={tab.id === activeTabId ? autofillPayload : null} inspectorOpen={tab.id === activeTabId && inspectorOpen} onCloseInspector={() => setInspectorOpen(false)} />
       ))}
 
-      <SettingsPage
-        open={settingsOpen} settings={settings} history={history} bookmarks={bookmarks} vault={encryptedVault} customEngines={customEngines} stats={stats}
-        onPreviewFavicon={applyTabFavicon}
-        customPalettes={customPalettes} onAddPalette={addPalette} onRemovePalette={removePalette} onSelectPalette={selectPalette}
-        onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} onClearHistory={clearHistory} onClearBookmarks={clearBookmarks} onResetAll={resetAll} onImportBackup={importBackup}
-        onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }}
-      />
+      <SettingsPage open={settingsOpen} settings={settings} history={history} bookmarks={bookmarks} vault={encryptedVault} customEngines={customEngines} stats={stats} onPreviewFavicon={applyTabFavicon} customPalettes={customPalettes} onAddPalette={addPalette} onRemovePalette={removePalette} onSelectPalette={selectPalette} onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} onClearHistory={clearHistory} onClearBookmarks={clearBookmarks} onResetAll={resetAll} onImportBackup={importBackup} onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }} />
 
       <ProxyPal enabled={palsUnlocked && proxyPalsEnabled} mascot={activeMascot} action={mascotAction} />
       {palsUnlocked && palPickerOpen && <div className="fixed inset-0 z-[2147483646] flex items-center justify-center bg-black/70 p-4"><section className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl" style={{ background: "var(--bg-base)", borderColor: "var(--border-primary)" }}><div className="flex items-center justify-between mb-4"><h2 className="font-bold text-lg">Proxy Pals</h2><button onClick={() => setPalPickerOpen(false)} aria-label="Close">✕</button></div><label className="block text-sm mb-2">Choose your companion</label><select className="w-full rounded-lg p-3 mb-4" value={selectedPal} onChange={(e) => setSelectedPal(e.target.value)}><option value="theme">Follow current theme</option><option value="kara">Kara · Crimson</option><option value="bert">Bert · Azure</option><option value="emily">Emily · Emerald</option><option value="amber">Amber · Amber</option><option value="james">James · Violet</option><option value="lyte">Lyte</option></select><label className="flex items-center gap-2 text-sm mb-4"><input type="checkbox" checked={proxyPalsEnabled} onChange={(e) => setProxyPalsEnabled(e.target.checked)} /> Show my Proxy Pal</label><p className="text-xs mb-4" style={{ color: "var(--text-muted)" }}>Your companion can be dragged around the screen. Your choice is saved on this device.</p><button className="w-full rounded-lg p-2.5 font-semibold" style={{ background: "var(--accent)", color: "white" }} onClick={() => setPalPickerOpen(false)}>Done</button></section></div>}
@@ -421,11 +378,9 @@ function App() {
           : (<><span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--accent)" }} /> Idle</>)}
         </span>
         <span className="hidden sm:flex items-center gap-3">
-          <span>{tabs.length} {tabs.length === 1 ? "tab" : "tabs"}</span>
-          <span className="opacity-40">·</span>
+          <span>{tabs.length} {tabs.length === 1 ? "tab" : "tabs"}</span><span className="opacity-40">·</span>
           {vaultEntries && <><span className="text-[var(--accent-bright)] opacity-60">Vault unlocked</span><span className="opacity-40">·</span></>}
-          <span className="text-[var(--accent-bright)] opacity-60">Search: {searchEngine.name}</span>
-          <span className="opacity-40">·</span>
+          <span className="text-[var(--accent-bright)] opacity-60">Search: {searchEngine.name}</span><span className="opacity-40">·</span>
           <span className="truncate max-w-[24vw]">Relay: {settings.relay.includes("demo") ? "demo" : "yours"}</span>
         </span>
       </footer>
