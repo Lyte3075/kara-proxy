@@ -33,26 +33,32 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        id: install
+        continue-on-error: true
+        run: npm install --no-audit --no-fund
 
       - name: Type-check
         id: typecheck
+        if: steps.install.outcome == 'success'
         continue-on-error: true
         run: npm run typecheck
 
       - name: Lint
         id: lint
+        if: steps.install.outcome == 'success'
         continue-on-error: true
         run: npm run lint
 
       - name: Build
         id: build
+        if: steps.install.outcome == 'success'
         continue-on-error: true
         run: npm run build
 
       - name: Report results
         if: always()
         env:
+          INSTALL: ${{ steps.install.outcome }}
           TYPECHECK: ${{ steps.typecheck.outcome }}
           LINT: ${{ steps.lint.outcome }}
           BUILD: ${{ steps.build.outcome }}
@@ -60,20 +66,21 @@ jobs:
           {
             echo "## Kara Proxy branch diagnostics"
             echo
-            echo "- **Branch/ref:** `$GITHUB_REF`"
-            echo "- **Commit:** `$GITHUB_SHA`"
-            echo "- **Type-check:** $TYPECHECK"
-            echo "- **Lint:** $LINT"
-            echo "- **Build:** $BUILD"
+            echo "- Branch/ref: $GITHUB_REF"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Dependency install: ${INSTALL:-not run}"
+            echo "- Type-check: ${TYPECHECK:-not run}"
+            echo "- Lint: ${LINT:-not run}"
+            echo "- Build: ${BUILD:-not run}"
             echo
-            if [ "$TYPECHECK" = success ] && [ "$LINT" = success ] && [ "$BUILD" = success ]; then
+            if [ "$INSTALL" = success ] && [ "$TYPECHECK" = success ] && [ "$LINT" = success ] && [ "$BUILD" = success ]; then
               echo "All checks passed."
             else
-              echo "One or more checks failed. Open the failed step above for its error output."
+              echo "One or more checks failed or could not run. Open the failed step above for its error output."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if [ "$TYPECHECK" != success ] || [ "$LINT" != success ] || [ "$BUILD" != success ]; then
+          if [ "$INSTALL" != success ] || [ "$TYPECHECK" != success ] || [ "$LINT" != success ] || [ "$BUILD" != success ]; then
             exit 1
           fi
 
@@ -94,12 +101,12 @@ jobs:
           {
             echo "## Deployment status"
             echo
-            echo "- **State:** $STATE"
-            echo "- **Environment:** $ENVIRONMENT"
-            echo "- **Branch/ref:** $REF"
-            echo "- **Commit:** $SHA"
-            echo "- **Deployment URL:** ${DEPLOYMENT_URL:-Not provided}"
-            echo "- **Details:** ${DESCRIPTION:-No description provided}"
+            echo "- State: $STATE"
+            echo "- Environment: $ENVIRONMENT"
+            echo "- Branch/ref: $REF"
+            echo "- Commit: $SHA"
+            echo "- Deployment URL: ${DEPLOYMENT_URL:-Not provided}"
+            echo "- Details: ${DESCRIPTION:-No description provided}"
           } >> "$GITHUB_STEP_SUMMARY"
 
           if [ "$STATE" = failure ] || [ "$STATE" = error ]; then
