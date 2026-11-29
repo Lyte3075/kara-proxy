@@ -145,16 +145,6 @@ function App() {
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.enabled", String(proxyPalsEnabled)); } catch {} }, [proxyPalsEnabled]);
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.unlocked", String(palsUnlocked)); } catch {} }, [palsUnlocked]);
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.selected", selectedPal); } catch {} }, [selectedPal]);
-  useEffect(() => {
-    let typed = "";
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test((event.target as HTMLElement)?.tagName || "")) return;
-      typed = (typed + event.key.toLowerCase()).slice(-4);
-      if (typed === "kara" && !palsUnlocked) { setPalsUnlocked(true); setPalPickerOpen(true); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [palsUnlocked]);
   useEffect(() => { const handler = (event: Event) => { const detail = (event as CustomEvent<{ action?: string }>).detail; if (detail?.action) setMascotAction(detail.action); }; window.addEventListener("kara:mascot-action", handler); return () => window.removeEventListener("kara:mascot-action", handler); }, []);
   useEffect(() => { if (activeTab.error) setMascotAction("error"); else if (activeTab.loading) setMascotAction("loading"); else if (activeTab.url) setMascotAction("happy"); else setMascotAction("idle"); }, [activeTab.error, activeTab.loading, activeTab.url]);
   useEffect(() => saveSettings(settings), [settings]);
