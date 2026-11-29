@@ -318,9 +318,8 @@ async function initializeController(wispUrl: string): Promise<Controller> {
   if (!base.pathname.endsWith("/")) base.pathname += "/";
 
   const swUrl = new URL("sw.js", base);
-  let registration: ServiceWorkerRegistration;
   try {
-    registration = await navigator.serviceWorker.register(swUrl, {
+    await navigator.serviceWorker.register(swUrl, {
       scope: base.pathname,
       updateViaCache: "none",
     });
@@ -331,7 +330,7 @@ async function initializeController(wispUrl: string): Promise<Controller> {
 
   // The active worker is not necessarily controlling this document yet.
   // Scramjet routes proxied iframe requests only after this page is controlled.
-  const readyRegistration = await Promise.race([
+  await Promise.race([
     navigator.serviceWorker.ready,
     new Promise<never>((_, reject) => window.setTimeout(
       () => reject(new Error("Kara's service worker is taking too long to start. Check browser site settings, then reload Kara.")),
