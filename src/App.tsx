@@ -8,6 +8,7 @@ import StartPage from "@/proxy/StartPage";
 import SettingsPage from "@/proxy/SettingsPage";
 import { DeployHelpModal } from "@/proxy/SettingsModal";
 import TabBar from "@/proxy/TabBar";
+import ProxyPal from "@/proxy/ProxyPal";
 import VaultPanel from "@/proxy/VaultPanel";
 import StatsDashboard from "@/proxy/StatsDashboard";
 import type {
@@ -96,6 +97,8 @@ function App() {
   const [vaultOpen, setVaultOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [proxyPalsEnabled, setProxyPalsEnabled] = useState(() => { try { return localStorage.getItem("kara.proxyPals.enabled") === "true"; } catch { return false; } });
+  const [mascotAction, setMascotAction] = useState("idle");
   const [autofillPayload, setAutofillPayload] = useState<{ username: string; password: string; nonce: number } | null>(null);
 
   const searchEngine = useMemo(() => getSearchEngine(settings.searchEngineId, customEngines), [settings.searchEngineId, customEngines]);
@@ -126,6 +129,9 @@ function App() {
   }, [settings.themeColor, settings.themeMode, settings.customPaletteId, customPalettes]);
 
   useEffect(() => saveHistory(history), [history]);
+  useEffect(() => { try { localStorage.setItem("kara.proxyPals.enabled", String(proxyPalsEnabled)); } catch {} }, [proxyPalsEnabled]);
+  useEffect(() => { const handler = (event: Event) => { const detail = (event as CustomEvent<{ action?: string }>).detail; if (detail?.action) setMascotAction(detail.action); }; window.addEventListener("kara:mascot-action", handler); return () => window.removeEventListener("kara:mascot-action", handler); }, []);
+  useEffect(() => { if (activeTab.error) setMascotAction("error"); else if (activeTab.loading) setMascotAction("loading"); else if (activeTab.url) setMascotAction("happy"); else setMascotAction("idle"); }, [activeTab.error, activeTab.loading, activeTab.url]);
   useEffect(() => saveSettings(settings), [settings]);
   useEffect(() => saveShortcuts(shortcuts), [shortcuts]);
   useEffect(() => saveBookmarks(bookmarks), [bookmarks]);
@@ -308,6 +314,7 @@ function App() {
   const canGoBack = activeTab.navIdx > 0;
   const canGoForward = activeTab.navIdx < activeTab.history.length - 1;
   const showStartPage = !activeTab.iframeUrl && !activeTab.error && !statsOpen;
+  const mascotByTheme: Record<string, string> = { red: "kara", blue: "bert", green: "emily", amber: "amber", violet: "james", black: "lyte" };
 
   return (
     <div className="h-screen flex flex-col bg-[var(--bg-base)] text-[var(--text-primary)] overflow-hidden">
@@ -316,7 +323,7 @@ function App() {
           <span className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center shadow-lg" style={{ background: "var(--accent-grad-from)", boxShadow: "0 4px 12px var(--accent-shadow)" }}>
             <img src="/Kara.png" alt="Kara" className="w-full h-full object-cover" />
           </span>
-          <span className="text-sm font-bold tracking-tight hidden sm:block">Kara</span>
+          <span className="text-sm font-bold tracking-tight hidden sm:block">Kara's Proxy</span>
         </button>
         <AddressBar value={input} loading={activeTab.loading} canGoBack={canGoBack} canGoForward={canGoForward} onChange={setInput} onSubmit={(v) => navigateTo(v)} onBack={goBack} onForward={goForward} onReload={reload} proxied={proxied} searchEngine={searchEngine} />
         <div className="flex items-center gap-0.5 shrink-0">
@@ -335,6 +342,7 @@ function App() {
           <IconButton label="Deploy guide" onClick={() => setHelpOpen(true)}>
             <HelpCircle size={18} />
           </IconButton>
+          <IconButton label={proxyPalsEnabled ? "Hide Proxy Pals" : "Show Proxy Pals"} onClick={() => setProxyPalsEnabled((enabled) => !enabled)}><span className={proxyPalsEnabled ? "text-[var(--accent)]" : ""}>✦</span></IconButton>
           <IconButton label="Settings" onClick={() => setSettingsOpen(true)}>
             <SettingsIcon size={18} />
           </IconButton>
@@ -383,6 +391,8 @@ function App() {
         onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} onClearHistory={clearHistory} onClearBookmarks={clearBookmarks} onResetAll={resetAll} onImportBackup={importBackup}
         onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }}
       />
+
+      <ProxyPal enabled={proxyPalsEnabled} mascot={mascotByTheme[settings.themeColor] ?? "kara"} action={mascotAction} />
 
       <VaultPanel open={vaultOpen} encryptedVault={encryptedVault} onClose={() => setVaultOpen(false)} onVaultChange={handleVaultChange} entries={vaultEntries} onEntriesChange={handleEntriesChange} onAutofill={handleAutofill} />
       <DeployHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
