@@ -1,0 +1,108 @@
+name: Kara Proxy branch diagnostics
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - '**'
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagnostics-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-check:
+    name: Build checks
+    if: github.event_name != 'deployment_status'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check
+        id: typecheck
+        continue-on-error: true
+        run: npm run typecheck
+
+      - name: Lint
+        id: lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: npm run build
+
+      - name: Report results
+        if: always()
+        env:
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          {
+            echo "## Kara Proxy branch diagnostics"
+            echo
+            echo "- **Branch/ref:** `$GITHUB_REF`"
+            echo "- **Commit:** `$GITHUB_SHA`"
+            echo "- **Type-check:** $TYPECHECK"
+            echo "- **Lint:** $LINT"
+            echo "- **Build:** $BUILD"
+            echo
+            if [ "$TYPECHECK" = success ] && [ "$LINT" = success ] && [ "$BUILD" = success ]; then
+              echo "All checks passed."
+            else
+              echo "One or more checks failed. Open the failed step above for its error output."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$TYPECHECK" != success ] || [ "$LINT" != success ] || [ "$BUILD" != success ]; then
+            exit 1
+          fi
+
+  deployment-report:
+    name: Vercel deployment status
+    if: github.event_name == 'deployment_status'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show deployment result
+        env:
+          STATE: ${{ github.event.deployment_status.state }}
+          ENVIRONMENT: ${{ github.event.deployment.environment }}
+          DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url }}
+          DESCRIPTION: ${{ github.event.deployment_status.description }}
+          SHA: ${{ github.event.deployment.sha }}
+          REF: ${{ github.event.deployment.ref }}
+        run: |
+          {
+            echo "## Deployment status"
+            echo
+            echo "- **State:** $STATE"
+            echo "- **Environment:** $ENVIRONMENT"
+            echo "- **Branch/ref:** $REF"
+            echo "- **Commit:** $SHA"
+            echo "- **Deployment URL:** ${DEPLOYMENT_URL:-Not provided}"
+            echo "- **Details:** ${DESCRIPTION:-No description provided}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$STATE" = failure ] || [ "$STATE" = error ]; then
+            echo "::error::Deployment reported $STATE"
+            exit 1
+          fi
