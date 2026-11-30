@@ -4,28 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Open in a blank tab</title>
+<title>Continue</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#08090d;color:#f5f5f5;font:16px system-ui,sans-serif}
-body{display:grid;place-items:center;padding:24px}main{width:min(100%,440px);text-align:center}
-h1{font-size:24px;margin:0 0 10px}
-p{color:#a1a1aa;line-height:1.55;margin:0 0 24px}button{border:0;border-radius:12px;padding:13px 20px;background:#dc2626;color:white;font:600 15px system-ui;cursor:pointer}
-small{display:block;color:#71717a;margin-top:16px;line-height:1.5}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#f8fafc;color:#172033;font:16px system-ui,sans-serif}
+body{display:grid;place-items:center;padding:24px}
+main{width:min(100%,400px);text-align:center}
+h1{font-size:23px;font-weight:600;margin:0 0 10px}
+p{color:#64748b;line-height:1.55;margin:0 0 24px}
+button{border:0;border-radius:10px;padding:12px 22px;background:#2563eb;color:white;font:600 15px system-ui,sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
 </style>
 </head>
 <body>
 <main>
-<h1>Open in a blank tab</h1>
-<p>Open this page in a separate blank-looking tab.</p>
-<button id="launch" type="button">Open blank tab</button>
-<small id="hint">Your browser may block new tabs unless you tap the button.</small>
+<h1>Continue</h1>
+<p>Open this page in a new tab.</p>
+<button id="launch" type="button">Continue</button>
 </main>
 <script>
 document.getElementById("launch").addEventListener("click", () => {
   const pageUrl = new URL("/", window.location.href).href;
   const blank = window.open("about:blank", "_blank");
   if (!blank) {
-    document.getElementById("hint").textContent = "The new tab was blocked. Allow pop-ups for this site, then try again.";
+    document.querySelector("p").textContent = "The new tab was blocked. Allow pop-ups for this site, then try again.";
     return;
   }
   blank.document.open();
