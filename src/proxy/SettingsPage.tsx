@@ -7,7 +7,6 @@ import {
   ExternalLink,
   Check,
   Trash2,
-  RefreshCw,
   Download,
   Upload,
   KeyRound,
@@ -86,7 +85,6 @@ export default function SettingsPage({
 }: SettingsPageProps) {
   const [relay, setRelay] = useState(settings.relay);
   useEffect(() => setRelay(settings.relay), [settings.relay]);
-  const [relayToken, setRelayToken] = useState(settings.relayToken);
   const [relayName, setRelayName] = useState("");
   const [savedRelays, setSavedRelays] = useState<Array<{ id: string; name: string; url: string; addedAt: number }>>(() => {
     try {
@@ -188,7 +186,7 @@ export default function SettingsPage({
     }
   };
 
-  const useSavedRelay = (url: string) => {
+  const applySavedRelay = (url: string) => {
     setRelay(url);
     onSave({ ...settings, relay: url, relayToken: DEFAULT_RELAY_TOKEN });
     setSaved(true);
@@ -383,7 +381,7 @@ export default function SettingsPage({
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <button
-                            onClick={() => useSavedRelay(item.url)}
+                            onClick={() => applySavedRelay(item.url)}
                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition"
                             style={{ borderColor: "var(--accent-soft)", color: "var(--accent-bright)" }}
                           >

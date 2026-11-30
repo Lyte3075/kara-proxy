@@ -5,7 +5,6 @@ import SiteInspector from "@/proxy/SiteInspector";
 import {
   createKaraFrame,
   getScramjetController,
-  normalizeWispEndpoint,
   type KaraFilterConfig,
 } from "@/proxy/scramjet";
 
