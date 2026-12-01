@@ -114,41 +114,11 @@ export default function ProxyView({
       }
 
       try {
-      const readSavedRelays = (): Array<{ name: string; url: string }> => {
-        try {
-          const stored = JSON.parse(localStorage.getItem("kara-saved-relays") || "[]");
-          if (!Array.isArray(stored)) return [];
-          return stored.filter((item) => item && typeof item.url === "string" && item.url.startsWith("wss://"));
-        } catch { return []; }
-      };
-
-      const saved = readSavedRelays();
-      const candidates = [{ name: "Current relay", url: relay.trim() }, ...saved].filter((item, index, all) =>
-        item.url && all.findIndex((candidate) => candidate.url === item.url) === index
-      );
-      let connectedController: Awaited<ReturnType<typeof getScramjetController>> | null = null;
-      let lastError: unknown;
-      for (let index = 0; index < candidates.length; index += 1) {
-        const candidate = candidates[index];
-        try {
-          if (cancelled) return;
-          setRelayStatus("Connecting to " + candidate.name + "…");
-          // Let libcurl-transport perform the real Wisp v1/v2 negotiation.
-          // A separate raw WebSocket probe cannot correctly validate Wisp v2.
-          connectedController = await getScramjetController(candidate.url, relayToken);
-          if (index > 0) {
-            setRelayStatus("Switched to backup: " + candidate.name);
-            callbacksRef.current.onRelayChange(candidate.url);
-          }
-          break;
-        } catch (cause) {
-          lastError = cause;
-          if (index < candidates.length - 1) setRelayStatus(candidate.name + " unavailable. Trying next relay…");
-        }
-      }
-      if (!connectedController) throw lastError instanceof Error
-        ? new Error("No saved Wisp relay could be reached. Last error: " + lastError.message)
-        : new Error("No reachable Wisp relay is saved. Add another WSS endpoint in Settings.");
+      // Use only the relay selected in Settings. Never silently switch servers.
+      const selectedRelay = relay.trim();
+      if (!selectedRelay) throw new Error("No Wisp relay is selected. Choose a server in Settings.");
+      setRelayStatus("Connecting to selected Wisp server…");
+      const connectedController = await getScramjetController(selectedRelay, relayToken);
       if (cancelled || !iframeRef.current) return;
       if (!frameRef.current) {
         frameRef.current = createKaraFrame(
@@ -174,6 +144,7 @@ export default function ProxyView({
       const latest = new URL(latestUrl);
       if (latest.origin === window.location.origin) iframeRef.current.src = latest.href;
       else frameRef.current.go(latest.href);
+      setRelayStatus("");
       setRelayStatus("");
       } catch (cause) {
         if (!cancelled) {
