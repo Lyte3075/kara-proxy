@@ -27,6 +27,19 @@ interface ProxyViewProps {
   onCloseInspector: () => void;
 }
 
+const PROXY_ERROR_PATTERNS = [
+  /internal service network error/i,
+  /network error/i,
+  /err_(?:connection|name|network|timed|address|proxy|tunnel)/i,
+  /502 bad gateway/i,
+  /503 service unavailable/i,
+  /504 gateway timeout/i,
+  /upstream connect error/i,
+  /connection (?:refused|reset|timed out|failed)/i,
+  /failed to fetch/i,
+  /could not connect to (?:the )?(?:server|host|relay)/i,
+];
+
 export default function ProxyView({
   iframeUrl,
   relay,
@@ -46,8 +59,8 @@ export default function ProxyView({
   onCloseInspector,
 }: ProxyViewProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const callbacksRef = useRef({ onError, onRelayChange, onNavigate });
-  callbacksRef.current = { onError, onRelayChange, onNavigate };
+  const callbacksRef = useRef({ onError, onRelayChange, onNavigate, onLoad });
+  callbacksRef.current = { onError, onRelayChange, onNavigate, onLoad };
   const frameRef = useRef<Frame | null>(null);
   const filterConfigRef = useRef<KaraFilterConfig>({
     enabled: blockTrackers,
@@ -59,6 +72,26 @@ export default function ProxyView({
 
   filterConfigRef.current = { enabled: blockTrackers, blockedDomains };
   latestUrlRef.current = iframeUrl;
+
+  const handleIframeLoad = () => {
+    try {
+      const doc = iframeRef.current?.contentDocument;
+      if (doc) {
+        const title = doc.title || "";
+        const bodyText = (doc.body?.innerText || doc.body?.textContent || "").slice(0, 12000);
+        const pageText = title + "\n" + bodyText;
+        const matchedError = PROXY_ERROR_PATTERNS.find((pattern) => pattern.test(pageText));
+        if (matchedError) {
+          const message = pageText.split("\n").map((line) => line.trim()).find((line) => matchedError.test(line)) || "The proxy connection failed.";
+          callbacksRef.current.onError(message.slice(0, 300));
+          return;
+        }
+      }
+    } catch {
+      // Cross-origin pages cannot be inspected. Keep their normal load behavior.
+    }
+    callbacksRef.current.onLoad();
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -224,7 +257,7 @@ export default function ProxyView({
 
       <iframe
         ref={iframeRef}
-        onLoad={onLoad}
+        onLoad={handleIframeLoad}
         title="Browsing session"
         className="w-full h-full bg-black"
         style={{ display: iframeUrl && !error ? "block" : "none" }}
