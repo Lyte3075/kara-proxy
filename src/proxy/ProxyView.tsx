@@ -29,6 +29,7 @@ interface ProxyViewProps {
 
 const PROXY_ERROR_PATTERNS = [
   /internal service network error/i,
+  /internal server error/i,
   /network error/i,
   /err_(?:connection|name|network|timed|address|proxy|tunnel)/i,
   /502 bad gateway/i,
@@ -74,12 +75,15 @@ export default function ProxyView({
   latestUrlRef.current = iframeUrl;
 
   const handleIframeLoad = () => {
+    // Scramjet's iframe load event can fire for its bootstrap document before
+    // the requested site has loaded. Only direct same-origin pages may use this
+    // event as a successful-load signal; proxied navigation is tracked by the
+    // Scramjet URL lifecycle callback.
     try {
       const doc = iframeRef.current?.contentDocument;
+      const current = iframeRef.current?.src;
       if (doc) {
-        const title = doc.title || "";
-        const bodyText = (doc.body?.innerText || doc.body?.textContent || "").slice(0, 12000);
-        const pageText = title + "\n" + bodyText;
+        const pageText = (doc.title || "") + "\n" + (doc.body?.innerText || doc.body?.textContent || "").slice(0, 12000);
         const matchedError = PROXY_ERROR_PATTERNS.find((pattern) => pattern.test(pageText));
         if (matchedError) {
           const message = pageText.split("\n").map((line) => line.trim()).find((line) => matchedError.test(line)) || "The proxy connection failed.";
@@ -87,11 +91,23 @@ export default function ProxyView({
           return;
         }
       }
+      if (current && new URL(current, window.location.href).origin === window.location.origin) {
+        callbacksRef.current.onLoad();
+      }
     } catch {
-      // Cross-origin pages cannot be inspected. Keep their normal load behavior.
+      // Cross-origin documents are expected for direct navigations.
+      callbacksRef.current.onLoad();
     }
-    callbacksRef.current.onLoad();
   };
+
+  useEffect(() => {
+    const handleFailover = (event: Event) => {
+      const detail = (event as CustomEvent<{ endpoint?: string }>).detail;
+      if (detail?.endpoint) callbacksRef.current.onRelayChange(detail.endpoint);
+    };
+    window.addEventListener("kara:wisp-failover", handleFailover);
+    return () => window.removeEventListener("kara:wisp-failover", handleFailover);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,7 +130,7 @@ export default function ProxyView({
       }
 
       try {
-      // Use only the relay selected in Settings. Never silently switch servers.
+      // Start with the selected relay. The transport recovery layer can fail over to a configured backup if it becomes unavailable.
       const selectedRelay = relay.trim();
       if (!selectedRelay) throw new Error("No Wisp relay is selected. Choose a server in Settings.");
       setRelayStatus("Connecting to selected Wisp server…");
