@@ -1,6 +1,7 @@
 import LibcurlClient from "@mercuryworkshop/libcurl-transport";
 import { BareResponse } from "@mercuryworkshop/proxy-transports";
 import { defaultConfig } from "@mercuryworkshop/scramjet";
+import defaults from "../../defaults.json";
 import {
   Controller,
   ManagedPlugin,
@@ -265,15 +266,48 @@ function recoverActiveTransport(reason: string, force = false): Promise<void> {
   console.warn("[Kara] Recovering the Wisp transport:", reason);
 
   const recovery = (async () => {
-    const transport = await createInitializedTransport(
-      endpoint,
-      (error) => { void recoverActiveTransport(error instanceof Error ? error.message : "request failed", true); }
-    );
-    // The user may have switched relays while this replacement was starting.
-    if (activeController === controller && activeWispUrl === endpoint) {
-      controller.setTransport(transport);
-      console.info("[Kara] Wisp transport replaced successfully.");
+    const configured = defaults.wispServers.map((server) => ({ url: server.url, name: server.name }));
+    try {
+      const saved = JSON.parse(localStorage.getItem("kara-saved-relays") || "[]");
+      if (Array.isArray(saved)) {
+        for (const item of saved) {
+          if (item && typeof item.url === "string" && typeof item.name === "string") {
+            configured.push({ url: item.url, name: item.name });
+          }
+        }
+      }
+    } catch {}
+
+    const candidates = [...new Map(configured
+      .filter((item) => item.url && normalizeWispEndpoint(item.url, "").replace(/\\?.*$/, "") !== endpoint.replace(/\\?.*$/, ""))
+      .map((item) => [item.url, item])).values()];
+    let lastError: unknown;
+    for (const candidate of [{ url: endpoint, name: "Current Wisp" }, ...candidates]) {
+      try {
+        const candidateUrl = normalizeWispEndpoint(candidate.url, "");
+        const transport = await createInitializedTransport(
+          candidateUrl,
+          (error) => { void recoverActiveTransport(error instanceof Error ? error.message : "request failed", true); }
+        );
+        if (activeController !== controller) return;
+        controller.setTransport(transport);
+        activeWispUrl = candidateUrl;
+        lastTransportRecoveryAt = Date.now();
+        if (candidateUrl !== endpoint) {
+          window.dispatchEvent(new CustomEvent("kara:wisp-failover", {
+            detail: { endpoint: candidate.url, name: candidate.name },
+          }));
+          console.warn("[Kara] Switched to backup Wisp:", candidate.name);
+        } else {
+          console.info("[Kara] Wisp transport recovered.");
+        }
+        return;
+      } catch (error) {
+        lastError = error;
+        console.warn("[Kara] Wisp unavailable:", candidate.name, error);
+      }
     }
+    throw lastError instanceof Error ? lastError : new Error("All configured Wisp servers failed.");
   })();
 
   const wrapped = recovery.catch((error) => {
