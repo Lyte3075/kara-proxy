@@ -180,7 +180,7 @@ function App() {
           mascotActionTimer.current = null;
           setMascotAction(baseMascotAction);
         }, 3000);
-        return "thinking";
+        return "loading";
       });
     };
     const recordActivity = () => { lastActivityRef.current = Date.now(); };
