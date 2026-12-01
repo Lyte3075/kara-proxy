@@ -46,8 +46,8 @@ export default function AddressBar({ value, loading, canGoBack, canGoForward, on
           type="text"
           value={value}
           onChange={(e) => { onChange(e.target.value); window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "thinking", duration: 1200 } })); }}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={() => { setFocused(true); window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "thinking", duration: 1200 } })); }}
+          onBlur={() => { setFocused(false); window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "reset" } })); }}
           onKeyDown={onKeyDown}
           placeholder={`Search ${searchEngine.name} or type a URL`}
           spellCheck={false}
