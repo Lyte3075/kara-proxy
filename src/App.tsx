@@ -184,16 +184,11 @@ function App() {
       });
     };
     const recordActivity = () => { lastActivityRef.current = Date.now(); };
-    const handleReturn = () => {
-      if (document.visibilityState === "visible" && document.hasFocus()) wakeFromSleep();
-    };
     window.addEventListener("pointerdown", wakeFromSleep, { passive: true });
     window.addEventListener("touchstart", wakeFromSleep, { passive: true });
     window.addEventListener("pointermove", recordActivity, { passive: true });
     window.addEventListener("keydown", recordActivity);
     window.addEventListener("scroll", recordActivity, { passive: true });
-    window.addEventListener("focus", handleReturn);
-    document.addEventListener("visibilitychange", handleReturn);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible" && Date.now() - lastActivityRef.current >= 120000) {
         setMascotAction("sleepy");
@@ -205,8 +200,6 @@ function App() {
       window.removeEventListener("pointermove", recordActivity);
       window.removeEventListener("keydown", recordActivity);
       window.removeEventListener("scroll", recordActivity);
-      window.removeEventListener("focus", handleReturn);
-      document.removeEventListener("visibilitychange", handleReturn);
       clearInterval(timer);
     };
   }, [baseMascotAction]);
