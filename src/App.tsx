@@ -149,14 +149,20 @@ function App() {
   const mascotActionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastActivityRef = useRef(Date.now());
   const recentErrorsRef = useRef<number[]>([]);
-  const baseMascotAction = activeTab.error ? "error" : activeTab.loading ? "loading" : activeTab.url ? "happy" : "idle";
+  const baseMascotAction = activeTab.error ? "error" : activeTab.loading ? "loading" : "idle";
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ action?: string; duration?: number }>).detail;
+      if (detail?.action === "reset") {
+        if (mascotActionTimer.current) clearTimeout(mascotActionTimer.current);
+        mascotActionTimer.current = null;
+        setMascotAction(baseMascotAction);
+        return;
+      }
       if (!detail?.action) return;
       if (mascotActionTimer.current) clearTimeout(mascotActionTimer.current);
       setMascotAction(detail.action);
-      if (detail.duration) mascotActionTimer.current = setTimeout(() => setMascotAction(baseMascotAction), detail.duration);
+      if (detail.duration) mascotActionTimer.current = setTimeout(() => { mascotActionTimer.current = null; setMascotAction(baseMascotAction); }, detail.duration);
     };
     window.addEventListener("kara:mascot-action", handler);
     return () => { window.removeEventListener("kara:mascot-action", handler); if (mascotActionTimer.current) clearTimeout(mascotActionTimer.current); };
@@ -378,7 +384,7 @@ function App() {
       ) : null}
 
       {tabs.map((tab) => (
-        <ProxyView key={tab.id} iframeUrl={tab.iframeUrl} relay={settings.relay} relayToken={settings.relayToken} blockTrackers={settings.blockTrackers} blockedDomains={blockedDomains} loading={tab.loading} error={tab.error} hidden={tab.id !== activeTabId || showStartPage || statsOpen || historyOpen} onLoad={() => updateTab(tab.id, { loading: false })} onError={(message) => handleProxyError(tab.id, message)} onHome={() => { updateTab(tab.id, { url: null, iframeUrl: null, loading: false, error: null }); if (tab.id === activeTabId) setInput(""); }} onNavigate={(url, title) => handleProxiedNavigation(tab.id, url, title)} onRelayChange={handleRelayChange} autofillPayload={tab.id === activeTabId ? autofillPayload : null} inspectorOpen={tab.id === activeTabId && inspectorOpen} onCloseInspector={() => setInspectorOpen(false)} />
+        <ProxyView key={tab.id} iframeUrl={tab.iframeUrl} relay={settings.relay} relayToken={settings.relayToken} blockTrackers={settings.blockTrackers} blockedDomains={blockedDomains} loading={tab.loading} error={tab.error} hidden={tab.id !== activeTabId || showStartPage || statsOpen || historyOpen} onLoad={() => { updateTab(tab.id, { loading: false }); if (tab.id === activeTabId) window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "happy", duration: 2500 } })); }} onError={(message) => handleProxyError(tab.id, message)} onHome={() => { updateTab(tab.id, { url: null, iframeUrl: null, loading: false, error: null }); if (tab.id === activeTabId) setInput(""); }} onNavigate={(url, title) => handleProxiedNavigation(tab.id, url, title)} onRelayChange={handleRelayChange} autofillPayload={tab.id === activeTabId ? autofillPayload : null} inspectorOpen={tab.id === activeTabId && inspectorOpen} onCloseInspector={() => setInspectorOpen(false)} />
       ))}
 
       <SettingsPage open={settingsOpen} settings={settings} history={history} bookmarks={bookmarks} vault={encryptedVault} customEngines={customEngines} stats={stats} onPreviewFavicon={applyTabFavicon} customPalettes={customPalettes} onAddPalette={addPalette} onRemovePalette={removePalette} onSelectPalette={selectPalette} onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} onClearHistory={clearHistory} onClearBookmarks={clearBookmarks} onResetAll={resetAll} onImportBackup={importBackup} onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }} />
