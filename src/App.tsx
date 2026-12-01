@@ -202,7 +202,7 @@ function App() {
   /* ---------- tab helpers ---------- */
   const updateTab = useCallback((id: string, patch: Partial<BrowserTab>) => setTabs((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t))), []);
   const updateActiveTab = useCallback((patch: Partial<BrowserTab>) => updateTab(activeTabId, patch), [activeTabId, updateTab]);
-  const newTab = useCallback(() => { const t = createTab(); setTabs((p) => [...p, t]); setActiveTabId(t.id); setInput(""); setHistoryOpen(false); setStatsOpen(false); window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "excited", duration: 1800 } })); }, []);
+  const newTab = useCallback(() => { const t = createTab(); setTabs((p) => [...p, t]); setActiveTabId(t.id); setInput(""); setHistoryOpen(false); setStatsOpen(false); window.setTimeout(() => window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "excited", duration: 1800 } })), 80); }, []);
   const closeTab = useCallback((id: string) => { setTabs((prev) => { if (prev.length === 1) return prev; const idx = prev.findIndex((t) => t.id === id); const f = prev.filter((t) => t.id !== id); if (id === activeTabId) setActiveTabId(f[Math.max(0, idx - 1)].id); return f; }); }, [activeTabId]);
   const selectTab = useCallback((id: string) => { setActiveTabId(id); setHistoryOpen(false); setStatsOpen(false); }, []);
 
