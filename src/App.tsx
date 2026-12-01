@@ -184,6 +184,16 @@ function App() {
       });
     };
     const recordActivity = () => { lastActivityRef.current = Date.now(); };
+    const syncSleepState = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastActivityRef.current >= 120000) {
+        if (mascotActionTimer.current) clearTimeout(mascotActionTimer.current);
+        mascotActionTimer.current = null;
+        setMascotAction("sleepy");
+      }
+    };
+    document.addEventListener("visibilitychange", syncSleepState);
+    window.addEventListener("pageshow", syncSleepState);
     window.addEventListener("pointerdown", wakeFromSleep, { passive: true });
     window.addEventListener("touchstart", wakeFromSleep, { passive: true });
     window.addEventListener("pointermove", recordActivity, { passive: true });
@@ -195,6 +205,8 @@ function App() {
       }
     }, 5000);
     return () => {
+      document.removeEventListener("visibilitychange", syncSleepState);
+      window.removeEventListener("pageshow", syncSleepState);
       window.removeEventListener("pointerdown", wakeFromSleep);
       window.removeEventListener("touchstart", wakeFromSleep);
       window.removeEventListener("pointermove", recordActivity);
