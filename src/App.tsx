@@ -171,13 +171,44 @@ function App() {
     setMascotAction(baseMascotAction);
   }, [baseMascotAction]);
   useEffect(() => {
-    const wake = () => { lastActivityRef.current = Date.now(); setMascotAction((current) => current === "sleepy" ? baseMascotAction : current); };
-    const events = ["pointerdown", "pointermove", "keydown", "touchstart", "scroll"];
-    events.forEach((name) => window.addEventListener(name, wake, { passive: true }));
+    const wakeFromSleep = () => {
+      lastActivityRef.current = Date.now();
+      setMascotAction((current) => {
+        if (current !== "sleepy") return current;
+        if (mascotActionTimer.current) clearTimeout(mascotActionTimer.current);
+        mascotActionTimer.current = setTimeout(() => {
+          mascotActionTimer.current = null;
+          setMascotAction(baseMascotAction);
+        }, 3000);
+        return "thinking";
+      });
+    };
+    const recordActivity = () => { lastActivityRef.current = Date.now(); };
+    const handleReturn = () => {
+      if (document.visibilityState === "visible" && document.hasFocus()) wakeFromSleep();
+    };
+    window.addEventListener("pointerdown", wakeFromSleep, { passive: true });
+    window.addEventListener("touchstart", wakeFromSleep, { passive: true });
+    window.addEventListener("pointermove", recordActivity, { passive: true });
+    window.addEventListener("keydown", recordActivity);
+    window.addEventListener("scroll", recordActivity, { passive: true });
+    window.addEventListener("focus", handleReturn);
+    document.addEventListener("visibilitychange", handleReturn);
     const timer = window.setInterval(() => {
-      if (Date.now() - lastActivityRef.current >= 120000) setMascotAction("sleepy");
+      if (document.visibilityState === "visible" && Date.now() - lastActivityRef.current >= 120000) {
+        setMascotAction("sleepy");
+      }
     }, 5000);
-    return () => { events.forEach((name) => window.removeEventListener(name, wake)); clearInterval(timer); };
+    return () => {
+      window.removeEventListener("pointerdown", wakeFromSleep);
+      window.removeEventListener("touchstart", wakeFromSleep);
+      window.removeEventListener("pointermove", recordActivity);
+      window.removeEventListener("keydown", recordActivity);
+      window.removeEventListener("scroll", recordActivity);
+      window.removeEventListener("focus", handleReturn);
+      document.removeEventListener("visibilitychange", handleReturn);
+      clearInterval(timer);
+    };
   }, [baseMascotAction]);
   useEffect(() => saveSettings(settings), [settings]);
   useEffect(() => saveShortcuts(shortcuts), [shortcuts]);
