@@ -45,7 +45,7 @@ export default function AddressBar({ value, loading, canGoBack, canGoForward, on
           id="kara-address-input"
           type="text"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => { onChange(e.target.value); window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "thinking", duration: 1200 } })); }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onKeyDown={onKeyDown}
