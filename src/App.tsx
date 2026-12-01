@@ -146,8 +146,39 @@ function App() {
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.enabled", String(proxyPalsEnabled)); } catch {} }, [proxyPalsEnabled]);
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.unlocked", String(palsUnlocked)); } catch {} }, [palsUnlocked]);
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.selected", selectedPal); } catch {} }, [selectedPal]);
-  useEffect(() => { const handler = (event: Event) => { const detail = (event as CustomEvent<{ action?: string }>).detail; if (detail?.action) setMascotAction(detail.action); }; window.addEventListener("kara:mascot-action", handler); return () => window.removeEventListener("kara:mascot-action", handler); }, []);
-  useEffect(() => { if (activeTab.error) setMascotAction("error"); else if (activeTab.loading) setMascotAction("loading"); else if (activeTab.url) setMascotAction("happy"); else setMascotAction("idle"); }, [activeTab.error, activeTab.loading, activeTab.url]);
+  const mascotActionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastActivityRef = useRef(Date.now());
+  const recentErrorsRef = useRef<number[]>([]);
+  const baseMascotAction = activeTab.error ? "error" : activeTab.loading ? "loading" : "idle";
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ action?: string; duration?: number }>).detail;
+      if (detail?.action === "reset") {
+        if (mascotActionTimer.current) clearTimeout(mascotActionTimer.current);
+        mascotActionTimer.current = null;
+        setMascotAction(baseMascotAction);
+        return;
+      }
+      if (!detail?.action) return;
+      if (mascotActionTimer.current) clearTimeout(mascotActionTimer.current);
+      setMascotAction(detail.action);
+      if (detail.duration) mascotActionTimer.current = setTimeout(() => { mascotActionTimer.current = null; setMascotAction(baseMascotAction); }, detail.duration);
+    };
+    window.addEventListener("kara:mascot-action", handler);
+    return () => { window.removeEventListener("kara:mascot-action", handler); if (mascotActionTimer.current) clearTimeout(mascotActionTimer.current); };
+  }, [baseMascotAction]);
+  useEffect(() => {
+    setMascotAction(baseMascotAction);
+  }, [baseMascotAction]);
+  useEffect(() => {
+    const wake = () => { lastActivityRef.current = Date.now(); setMascotAction((current) => current === "sleepy" ? baseMascotAction : current); };
+    const events = ["pointerdown", "pointermove", "keydown", "touchstart", "scroll"];
+    events.forEach((name) => window.addEventListener(name, wake, { passive: true }));
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActivityRef.current >= 120000) setMascotAction("sleepy");
+    }, 5000);
+    return () => { events.forEach((name) => window.removeEventListener(name, wake)); clearInterval(timer); };
+  }, [baseMascotAction]);
   useEffect(() => saveSettings(settings), [settings]);
   useEffect(() => saveShortcuts(shortcuts), [shortcuts]);
   useEffect(() => saveBookmarks(bookmarks), [bookmarks]);
@@ -177,7 +208,7 @@ function App() {
   /* ---------- tab helpers ---------- */
   const updateTab = useCallback((id: string, patch: Partial<BrowserTab>) => setTabs((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t))), []);
   const updateActiveTab = useCallback((patch: Partial<BrowserTab>) => updateTab(activeTabId, patch), [activeTabId, updateTab]);
-  const newTab = useCallback(() => { const t = createTab(); setTabs((p) => [...p, t]); setActiveTabId(t.id); setInput(""); setHistoryOpen(false); setStatsOpen(false); }, []);
+  const newTab = useCallback(() => { const t = createTab(); setTabs((p) => [...p, t]); setActiveTabId(t.id); setInput(""); setHistoryOpen(false); setStatsOpen(false); window.setTimeout(() => window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "excited", duration: 1800 } })), 80); }, []);
   const closeTab = useCallback((id: string) => { setTabs((prev) => { if (prev.length === 1) return prev; const idx = prev.findIndex((t) => t.id === id); const f = prev.filter((t) => t.id !== id); if (id === activeTabId) setActiveTabId(f[Math.max(0, idx - 1)].id); return f; }); }, [activeTabId]);
   const selectTab = useCallback((id: string) => { setActiveTabId(id); setHistoryOpen(false); setStatsOpen(false); }, []);
 
@@ -222,6 +253,14 @@ function App() {
     }, ...current.filter((entry) => entry.url !== pageUrl)].slice(0, 100));
   }, [activeTabId]);
   const handleRelayChange = useCallback((endpoint: string) => setSettings((current) => ({ ...current, relay: endpoint })), []);
+  const handleProxyError = useCallback((tabId: string, message: string) => {
+    updateTab(tabId, { loading: false, error: message });
+    if (tabId === activeTabId) {
+      const now = Date.now();
+      recentErrorsRef.current = [...recentErrorsRef.current.filter((time) => now - time < 60000), now];
+      if (recentErrorsRef.current.length >= 3) window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "sad", duration: 5000 } }));
+    }
+  }, [activeTabId, updateTab]);
   const handleHome = useCallback(() => { updateActiveTab({ url: null, iframeUrl: null, loading: false, error: null }); setInput(""); setHistoryOpen(false); setStatsOpen(false); }, [updateActiveTab]);
   useEffect(() => { setInput(activeTab.url ?? ""); }, [activeTabId]); // eslint-disable-line
 
@@ -345,7 +384,7 @@ function App() {
       ) : null}
 
       {tabs.map((tab) => (
-        <ProxyView key={tab.id} iframeUrl={tab.iframeUrl} relay={settings.relay} relayToken={settings.relayToken} blockTrackers={settings.blockTrackers} blockedDomains={blockedDomains} loading={tab.loading} error={tab.error} hidden={tab.id !== activeTabId || showStartPage || statsOpen || historyOpen} onLoad={() => updateTab(tab.id, { loading: false })} onError={(message) => updateTab(tab.id, { loading: false, error: message })} onHome={() => { updateTab(tab.id, { url: null, iframeUrl: null, loading: false, error: null }); if (tab.id === activeTabId) setInput(""); }} onNavigate={(url, title) => handleProxiedNavigation(tab.id, url, title)} onRelayChange={handleRelayChange} autofillPayload={tab.id === activeTabId ? autofillPayload : null} inspectorOpen={tab.id === activeTabId && inspectorOpen} onCloseInspector={() => setInspectorOpen(false)} />
+        <ProxyView key={tab.id} iframeUrl={tab.iframeUrl} relay={settings.relay} relayToken={settings.relayToken} blockTrackers={settings.blockTrackers} blockedDomains={blockedDomains} loading={tab.loading} error={tab.error} hidden={tab.id !== activeTabId || showStartPage || statsOpen || historyOpen} onLoad={() => { updateTab(tab.id, { loading: false }); if (tab.id === activeTabId) window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "happy", duration: 2500 } })); }} onError={(message) => handleProxyError(tab.id, message)} onHome={() => { updateTab(tab.id, { url: null, iframeUrl: null, loading: false, error: null }); if (tab.id === activeTabId) setInput(""); }} onNavigate={(url, title) => handleProxiedNavigation(tab.id, url, title)} onRelayChange={handleRelayChange} autofillPayload={tab.id === activeTabId ? autofillPayload : null} inspectorOpen={tab.id === activeTabId && inspectorOpen} onCloseInspector={() => setInspectorOpen(false)} />
       ))}
 
       <SettingsPage open={settingsOpen} settings={settings} history={history} bookmarks={bookmarks} vault={encryptedVault} customEngines={customEngines} stats={stats} onPreviewFavicon={applyTabFavicon} customPalettes={customPalettes} onAddPalette={addPalette} onRemovePalette={removePalette} onSelectPalette={selectPalette} onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} onClearHistory={clearHistory} onClearBookmarks={clearBookmarks} onResetAll={resetAll} onImportBackup={importBackup} onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }} />
