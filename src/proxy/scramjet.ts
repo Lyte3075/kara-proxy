@@ -1,6 +1,7 @@
 import LibcurlClient from "@mercuryworkshop/libcurl-transport";
 import { BareResponse } from "@mercuryworkshop/proxy-transports";
 import { defaultConfig } from "@mercuryworkshop/scramjet";
+import defaults from "../../defaults.json";
 import {
   Controller,
   ManagedPlugin,
@@ -265,15 +266,48 @@ function recoverActiveTransport(reason: string, force = false): Promise<void> {
   console.warn("[Kara] Recovering the Wisp transport:", reason);
 
   const recovery = (async () => {
-    const transport = await createInitializedTransport(
-      endpoint,
-      (error) => { void recoverActiveTransport(error instanceof Error ? error.message : "request failed", true); }
-    );
-    // The user may have switched relays while this replacement was starting.
-    if (activeController === controller && activeWispUrl === endpoint) {
-      controller.setTransport(transport);
-      console.info("[Kara] Wisp transport replaced successfully.");
+    const configured = defaults.wispServers.map((server) => ({ url: server.url, name: server.name }));
+    try {
+      const saved = JSON.parse(localStorage.getItem("kara-saved-relays") || "[]");
+      if (Array.isArray(saved)) {
+        for (const item of saved) {
+          if (item && typeof item.url === "string" && typeof item.name === "string") {
+            configured.push({ url: item.url, name: item.name });
+          }
+        }
+      }
+    } catch {}
+
+    const candidates = [...new Map(configured
+      .filter((item) => item.url && normalizeWispEndpoint(item.url, "").replace(/\\?.*$/, "") !== endpoint.replace(/\\?.*$/, ""))
+      .map((item) => [item.url, item])).values()];
+    let lastError: unknown;
+    for (const candidate of [{ url: endpoint, name: "Current Wisp" }, ...candidates]) {
+      try {
+        const candidateUrl = normalizeWispEndpoint(candidate.url, "");
+        const transport = await createInitializedTransport(
+          candidateUrl,
+          (error) => { void recoverActiveTransport(error instanceof Error ? error.message : "request failed", true); }
+        );
+        if (activeController !== controller) return;
+        controller.setTransport(transport);
+        activeWispUrl = candidateUrl;
+        lastTransportRecoveryAt = Date.now();
+        if (candidateUrl !== endpoint) {
+          window.dispatchEvent(new CustomEvent("kara:wisp-failover", {
+            detail: { endpoint: candidate.url, name: candidate.name },
+          }));
+          console.warn("[Kara] Switched to backup Wisp:", candidate.name);
+        } else {
+          console.info("[Kara] Wisp transport recovered.");
+        }
+        return;
+      } catch (error) {
+        lastError = error;
+        console.warn("[Kara] Wisp unavailable:", candidate.name, error);
+      }
     }
+    throw lastError instanceof Error ? lastError : new Error("All configured Wisp servers failed.");
   })();
 
   const wrapped = recovery.catch((error) => {
@@ -328,33 +362,74 @@ async function initializeController(wispUrl: string): Promise<Controller> {
     throw new Error("Kara could not register its browsing service worker. Check whether this site's browser permissions or content settings block service workers. " + detail);
   }
 
-  // The active worker is not necessarily controlling this document yet.
-  // Scramjet routes proxied iframe requests only after this page is controlled.
-  await Promise.race([
+  // Wait for the registration's active worker and for it to control this
+  // document. On Safari, navigator.serviceWorker.ready can resolve before
+  // clients.claim() has completed, so registration.active and controller
+  // must be checked independently.
+  const registration = await Promise.race([
     navigator.serviceWorker.ready,
     new Promise<never>((_, reject) => window.setTimeout(
-      () => reject(new Error("Kara's service worker is taking too long to start. Check browser site settings, then reload Kara.")),
-      15000
+      () => reject(new Error("Kara's service worker registration is taking too long. Reload Kara and try again.")),
+      20000
     )),
   ]);
 
+  const waitForActivated = async (worker: ServiceWorker): Promise<void> => {
+    if (worker.state === "activated") return;
+    if (worker.state === "redundant") {
+      throw new Error("Kara's service worker was replaced during startup. Reload Kara and try again.");
+    }
+    await new Promise<void>((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        cleanup();
+        reject(new Error("Kara's service worker did not finish activating. Safari may have suspended its startup. Reload Kara and try again."));
+      }, 20000);
+      const check = () => {
+        if (worker.state === "activated") {
+          cleanup();
+          resolve();
+        } else if (worker.state === "redundant") {
+          cleanup();
+          reject(new Error("Kara's service worker was replaced before activation completed. Reload Kara and try again."));
+        }
+      };
+      const cleanup = () => {
+        window.clearTimeout(timeout);
+        worker.removeEventListener("statechange", check);
+      };
+      worker.addEventListener("statechange", check);
+      check();
+    });
+  };
+
+  const activeWorker = registration.active;
+  if (!activeWorker) {
+    throw new Error("Kara registered its service worker, but the browser did not provide an active worker. Reload Kara and try again.");
+  }
+  await waitForActivated(activeWorker);
+
   const serviceworker = await new Promise<ServiceWorker>((resolve, reject) => {
     const current = navigator.serviceWorker.controller;
-    if (current) {
+    if (current?.state === "activated") {
       resolve(current);
       return;
     }
 
     const timeout = window.setTimeout(() => {
       cleanup();
-      reject(new Error("Kara's service worker activated but did not take control of this page. Reload Kara and try again."));
-    }, 15000);
+      reject(new Error("Kara's service worker activated but did not take control of this page. Reload Kara once so Safari can attach the worker."));
+    }, 20000);
 
     const checkController = () => {
       const worker = navigator.serviceWorker.controller;
       if (!worker) return;
-      cleanup();
-      resolve(worker);
+      if (worker.state === "activated") {
+        cleanup();
+        resolve(worker);
+      } else if (worker.state === "redundant") {
+        cleanup();
+        reject(new Error("Safari replaced Kara's service worker while it was taking control. Reload Kara and try again."));
+      }
     };
 
     const cleanup = () => {
@@ -363,14 +438,8 @@ async function initializeController(wispUrl: string): Promise<Controller> {
     };
 
     navigator.serviceWorker.addEventListener("controllerchange", checkController);
-    // Check again after subscribing so a controllerchange between the first
-    // read and listener registration cannot leave initialization waiting.
     checkController();
   });
-
-  if (serviceworker.state !== "activated") {
-    throw new Error("Kara's browsing service worker did not activate. The browser may be blocking background workers for this site. Allow them for Kara and reload.");
-  }
 
   // LibcurlClient does not create its HTTPSession in the constructor.
   // Initialize it before handing it to Scramjet, or the first proxied request

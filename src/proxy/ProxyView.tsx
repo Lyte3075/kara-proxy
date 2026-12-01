@@ -29,6 +29,7 @@ interface ProxyViewProps {
 
 const PROXY_ERROR_PATTERNS = [
   /internal service network error/i,
+  /internal server error/i,
   /network error/i,
   /err_(?:connection|name|network|timed|address|proxy|tunnel)/i,
   /502 bad gateway/i,
@@ -74,12 +75,15 @@ export default function ProxyView({
   latestUrlRef.current = iframeUrl;
 
   const handleIframeLoad = () => {
+    // Scramjet's iframe load event can fire for its bootstrap document before
+    // the requested site has loaded. Only direct same-origin pages may use this
+    // event as a successful-load signal; proxied navigation is tracked by the
+    // Scramjet URL lifecycle callback.
     try {
       const doc = iframeRef.current?.contentDocument;
+      const current = iframeRef.current?.src;
       if (doc) {
-        const title = doc.title || "";
-        const bodyText = (doc.body?.innerText || doc.body?.textContent || "").slice(0, 12000);
-        const pageText = title + "\n" + bodyText;
+        const pageText = (doc.title || "") + "\n" + (doc.body?.innerText || doc.body?.textContent || "").slice(0, 12000);
         const matchedError = PROXY_ERROR_PATTERNS.find((pattern) => pattern.test(pageText));
         if (matchedError) {
           const message = pageText.split("\n").map((line) => line.trim()).find((line) => matchedError.test(line)) || "The proxy connection failed.";
@@ -87,11 +91,23 @@ export default function ProxyView({
           return;
         }
       }
+      if (current && new URL(current, window.location.href).origin === window.location.origin) {
+        callbacksRef.current.onLoad();
+      }
     } catch {
-      // Cross-origin pages cannot be inspected. Keep their normal load behavior.
+      // Cross-origin documents are expected for direct navigations.
+      callbacksRef.current.onLoad();
     }
-    callbacksRef.current.onLoad();
   };
+
+  useEffect(() => {
+    const handleFailover = (event: Event) => {
+      const detail = (event as CustomEvent<{ endpoint?: string }>).detail;
+      if (detail?.endpoint) callbacksRef.current.onRelayChange(detail.endpoint);
+    };
+    window.addEventListener("kara:wisp-failover", handleFailover);
+    return () => window.removeEventListener("kara:wisp-failover", handleFailover);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,41 +130,11 @@ export default function ProxyView({
       }
 
       try {
-      const readSavedRelays = (): Array<{ name: string; url: string }> => {
-        try {
-          const stored = JSON.parse(localStorage.getItem("kara-saved-relays") || "[]");
-          if (!Array.isArray(stored)) return [];
-          return stored.filter((item) => item && typeof item.url === "string" && item.url.startsWith("wss://"));
-        } catch { return []; }
-      };
-
-      const saved = readSavedRelays();
-      const candidates = [{ name: "Current relay", url: relay.trim() }, ...saved].filter((item, index, all) =>
-        item.url && all.findIndex((candidate) => candidate.url === item.url) === index
-      );
-      let connectedController: Awaited<ReturnType<typeof getScramjetController>> | null = null;
-      let lastError: unknown;
-      for (let index = 0; index < candidates.length; index += 1) {
-        const candidate = candidates[index];
-        try {
-          if (cancelled) return;
-          setRelayStatus("Connecting to " + candidate.name + "…");
-          // Let libcurl-transport perform the real Wisp v1/v2 negotiation.
-          // A separate raw WebSocket probe cannot correctly validate Wisp v2.
-          connectedController = await getScramjetController(candidate.url, relayToken);
-          if (index > 0) {
-            setRelayStatus("Switched to backup: " + candidate.name);
-            callbacksRef.current.onRelayChange(candidate.url);
-          }
-          break;
-        } catch (cause) {
-          lastError = cause;
-          if (index < candidates.length - 1) setRelayStatus(candidate.name + " unavailable. Trying next relay…");
-        }
-      }
-      if (!connectedController) throw lastError instanceof Error
-        ? new Error("No saved Wisp relay could be reached. Last error: " + lastError.message)
-        : new Error("No reachable Wisp relay is saved. Add another WSS endpoint in Settings.");
+      // Start with the selected relay. The transport recovery layer can fail over to a configured backup if it becomes unavailable.
+      const selectedRelay = relay.trim();
+      if (!selectedRelay) throw new Error("No Wisp relay is selected. Choose a server in Settings.");
+      setRelayStatus("Connecting to selected Wisp server…");
+      const connectedController = await getScramjetController(selectedRelay, relayToken);
       if (cancelled || !iframeRef.current) return;
       if (!frameRef.current) {
         frameRef.current = createKaraFrame(
@@ -174,6 +160,7 @@ export default function ProxyView({
       const latest = new URL(latestUrl);
       if (latest.origin === window.location.origin) iframeRef.current.src = latest.href;
       else frameRef.current.go(latest.href);
+      setRelayStatus("");
       setRelayStatus("");
       } catch (cause) {
         if (!cancelled) {
