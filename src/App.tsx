@@ -26,8 +26,8 @@ import {
   applyCustomPalette, uid, buildTranslatedPageUrl, restoreOriginalPageUrl,
 } from "@/proxy/utils";
 
-function applyTabFavicon(faviconUrl: string) {
-  let iconUrl = "/Kara.png";
+function applyTabFavicon(faviconUrl: string, fallbackIcon = "/Kara.png") {
+  let iconUrl = fallbackIcon;
 
   try {
     const parsed = new URL(faviconUrl.trim(), window.location.href);
@@ -48,7 +48,7 @@ function applyTabFavicon(faviconUrl: string) {
     // A broken remote icon must never leave the browser tab without an icon.
     link.onerror = () => {
       link.onerror = null;
-      link.href = "/Kara.png";
+      link.href = fallbackIcon;
     };
     link.href = iconUrl;
   }
@@ -135,7 +135,7 @@ function App() {
     document.title = enabled && settings.tabCloakTitle.trim()
       ? settings.tabCloakTitle.trim()
       : "Kara Chroma's Proxy";
-    applyTabFavicon(enabled ? settings.tabCloakFavicon : defaultLogo);
+    applyTabFavicon(enabled ? settings.tabCloakFavicon : defaultLogo, defaultLogo);
   }, [settings.tabCloakEnabled, settings.tabCloakTitle, settings.tabCloakFavicon, defaultLogo]);
 
   useEffect(() => {
@@ -432,7 +432,7 @@ function App() {
         <ProxyView key={tab.id} iframeUrl={tab.iframeUrl} relay={settings.relay} relayToken={settings.relayToken} blockTrackers={settings.blockTrackers} blockedDomains={blockedDomains} loading={tab.loading} error={tab.error} hidden={tab.id !== activeTabId || showStartPage || statsOpen || historyOpen} onLoad={() => { updateTab(tab.id, { loading: false }); if (tab.id === activeTabId) window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "happy", duration: 2500 } })); }} onError={(message) => handleProxyError(tab.id, message)} onHome={() => { updateTab(tab.id, { url: null, iframeUrl: null, loading: false, error: null }); if (tab.id === activeTabId) setInput(""); }} onNavigate={(url, title) => handleProxiedNavigation(tab.id, url, title)} onRelayChange={handleRelayChange} autofillPayload={tab.id === activeTabId ? autofillPayload : null} inspectorOpen={tab.id === activeTabId && inspectorOpen} onCloseInspector={() => setInspectorOpen(false)} />
       ))}
 
-      <SettingsPage defaultLogo={defaultLogo} onDefaultLogoChange={setDefaultLogo} open={settingsOpen} settings={settings} history={history} bookmarks={bookmarks} vault={encryptedVault} customEngines={customEngines} stats={stats} onPreviewFavicon={applyTabFavicon} customPalettes={customPalettes} onAddPalette={addPalette} onRemovePalette={removePalette} onSelectPalette={selectPalette} onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} onClearHistory={clearHistory} onClearBookmarks={clearBookmarks} onResetAll={resetAll} onImportBackup={importBackup} onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }} />
+      <SettingsPage defaultLogo={defaultLogo} onDefaultLogoChange={setDefaultLogo} open={settingsOpen} settings={settings} history={history} bookmarks={bookmarks} vault={encryptedVault} customEngines={customEngines} stats={stats} onPreviewFavicon={(url) => applyTabFavicon(url, defaultLogo)} customPalettes={customPalettes} onAddPalette={addPalette} onRemovePalette={removePalette} onSelectPalette={selectPalette} onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} onClearHistory={clearHistory} onClearBookmarks={clearBookmarks} onResetAll={resetAll} onImportBackup={importBackup} onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }} />
 
       <ProxyPal enabled={palsUnlocked && proxyPalsEnabled} mascot={activeMascot} action={mascotAction} />
       {palsUnlocked && palPickerOpen && <div className="fixed inset-0 z-[2147483646] flex items-center justify-center bg-black/70 p-4"><section className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl" style={{ background: "var(--bg-base)", borderColor: "var(--border-primary)" }}><div className="flex items-center justify-between mb-4"><h2 className="font-bold text-lg">Proxy Pals</h2><button onClick={() => setPalPickerOpen(false)} aria-label="Close">✕</button></div><label className="block text-sm mb-2">Choose your companion</label><select className="w-full rounded-lg p-3 mb-4" value={selectedPal} onChange={(e) => setSelectedPal(e.target.value)}><option value="theme">Follow current theme</option><option value="kara">Kara · Crimson</option><option value="bert">Bert · Azure</option><option value="emily">Emily · Emerald</option><option value="amber">Amber · Amber</option><option value="james">James · Violet</option><option value="lyte">Lyte</option></select><label className="flex items-center gap-2 text-sm mb-4"><input type="checkbox" checked={proxyPalsEnabled} onChange={(e) => setProxyPalsEnabled(e.target.checked)} /> Show my Proxy Pal</label><p className="text-xs mb-4" style={{ color: "var(--text-muted)" }}>Your companion can be dragged around the screen. Your choice is saved on this device.</p><button className="w-full rounded-lg p-2.5 font-semibold" style={{ background: "var(--accent)", color: "white" }} onClick={() => setPalPickerOpen(false)}>Done</button></section></div>}
