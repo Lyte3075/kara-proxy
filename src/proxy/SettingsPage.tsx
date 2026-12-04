@@ -53,6 +53,8 @@ interface SettingsPageProps {
   onAddPalette: (name: string, accent: string, accentBright: string, accentHover: string, gradFrom: string, gradTo: string) => void;
   onRemovePalette: (id: string) => void;
   onSelectPalette: (id: string | null) => void;
+  defaultLogo: string;
+  onDefaultLogoChange: (logo: string) => void;
 }
 
 type Tab = "relay" | "search" | "translate" | "appearance" | "cloaking" | "stats" | "data" | "vault";
@@ -82,6 +84,8 @@ export default function SettingsPage({
   onAddPalette,
   onRemovePalette,
   onSelectPalette,
+  defaultLogo,
+  onDefaultLogoChange,
 }: SettingsPageProps) {
   const [relay, setRelay] = useState(settings.relay);
   useEffect(() => setRelay(settings.relay), [settings.relay]);
@@ -635,6 +639,20 @@ export default function SettingsPage({
                     <Sun size={16} className="text-[var(--accent)]" />
                     <span className="text-sm font-medium text-[var(--text-primary)]">Light</span>
                   </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Default Kara logo</label>
+                <p className="text-xs text-[var(--text-muted)] mb-3 leading-relaxed">Choose which Kara image appears in the header, on the start page, and as the default browser icon.</p>
+                <div className="grid grid-cols-2 gap-3 max-w-sm">
+                  {defaults.logoOptions.map((logo) => (
+                    <button key={logo.id} type="button" onClick={() => onDefaultLogoChange(logo.src)} className="rounded-xl border p-3 flex flex-col items-center gap-2 transition" style={defaultLogo === logo.src ? { borderColor: "var(--accent)", background: "var(--accent-glow)" } : { borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
+                      <span className="w-16 h-16 rounded-xl overflow-hidden"><img src={logo.src} alt={logo.name} className="w-full h-full object-cover" /></span>
+                      <span className="text-sm font-medium text-[var(--text-primary)]">{logo.name}</span>
+                      {defaultLogo === logo.src && <Check size={15} className="text-[var(--accent)]" />}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
