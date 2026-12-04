@@ -93,9 +93,9 @@ export default function SettingsPage({
         ? stored.filter((item) => item && typeof item.id === "string" && typeof item.name === "string" && typeof item.url === "string")
         : [];
       const migrated = existing.map((item) => item.url === "wss://kara-proxy-wisp.onrender.com/wisp/"
-        ? { ...item, id: "kara-render", name: "Kara Chroma Proxy Wisp (Render)", url: "wss://kara-wisp-relay-p9eh.onrender.com/wisp/" }
+        ? { ...item, id: "kara-render", name: "Kara Chroma's Proxy Wisp (Render)", url: "wss://kara-wisp-relay-p9eh.onrender.com/wisp/" }
         : item.url === "wss://kara-wisp-relay-p9eh.onrender.com/wisp/"
-        ? { ...item, id: "kara-render", name: "Kara Chroma Proxy Wisp (Render)", url: "wss://kara-wisp-relay-p9eh.onrender.com/wisp/" }
+        ? { ...item, id: "kara-render", name: "Kara Chroma's Proxy Wisp (Render)", url: "wss://kara-wisp-relay-p9eh.onrender.com/wisp/" }
         : item.url === "wss://kara.prod.page/"
           ? { ...item, url: "wss://kara.prod.page/wisp/" }
           : item);
@@ -400,7 +400,7 @@ export default function SettingsPage({
                     ))}
                   </div>
                 )}
-                <p className="text-[11px] text-[var(--text-faint)] leading-relaxed">Saved on this browser and this Kara Chroma website only. It won't automatically sync to another device. Wake-up attempts cannot override a host's sleep policy, and fallback only uses relays saved here.</p>
+                <p className="text-[11px] text-[var(--text-faint)] leading-relaxed">Saved on this browser and Kara Chroma's website only. It won't automatically sync to another device. Wake-up attempts cannot override a host's sleep policy, and fallback only uses relays saved here.</p>
               </div>
               <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
                 <h3 className="text-sm font-medium text-[var(--text-primary)] flex items-center gap-2">
