@@ -29,7 +29,7 @@ export default function StartPage({ shortcuts, bookmarks, onLaunch, onAddShortcu
           >
             <img src="/Kara.png" alt="Kara" className="w-full h-full object-cover rounded-2xl" />
           </div>
-          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight mb-2">Kara's Proxy</h1>
+          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight mb-2">Kara Chroma's Proxy</h1>
           <p className="text-[var(--text-muted)] max-w-md mx-auto leading-relaxed">
             A private, relay-backed browser. Type a URL above or pick a shortcut below.
           </p>
