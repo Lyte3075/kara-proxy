@@ -93,9 +93,9 @@ export default function SettingsPage({
         ? stored.filter((item) => item && typeof item.id === "string" && typeof item.name === "string" && typeof item.url === "string")
         : [];
       const migrated = existing.map((item) => item.url === "wss://kara-proxy-wisp.onrender.com/wisp/"
-        ? { ...item, id: "kara-render", name: "Kara Proxy Wisp (Render)", url: "wss://kara-wisp-relay-p9eh.onrender.com/wisp/" }
+        ? { ...item, id: "kara-render", name: "Kara Chroma Proxy Wisp (Render)", url: "wss://kara-wisp-relay-p9eh.onrender.com/wisp/" }
         : item.url === "wss://kara-wisp-relay-p9eh.onrender.com/wisp/"
-        ? { ...item, id: "kara-render", name: "Kara Proxy Wisp (Render)", url: "wss://kara-wisp-relay-p9eh.onrender.com/wisp/" }
+        ? { ...item, id: "kara-render", name: "Kara Chroma Proxy Wisp (Render)", url: "wss://kara-wisp-relay-p9eh.onrender.com/wisp/" }
         : item.url === "wss://kara.prod.page/"
           ? { ...item, url: "wss://kara.prod.page/wisp/" }
           : item);
@@ -202,7 +202,7 @@ export default function SettingsPage({
   const openAboutBlank = () => {
     const popup = window.open("about:blank", "_blank");
     if (!popup) {
-      setImportMsg("Your browser blocked the new tab. Allow pop-ups for Kara and try again.");
+      setImportMsg("Your browser blocked the new tab. Allow pop-ups for Kara Chroma and try again.");
       return;
     }
     // Keep the popup's initial about:blank URL intact. document.open()/write()
@@ -230,7 +230,7 @@ export default function SettingsPage({
     doc.documentElement.style.cssText = "position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#09090b";
     doc.body.style.cssText = "position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#09090b";
     const frame = doc.createElement("iframe");
-    frame.title = "Kara Proxy";
+    frame.title = "Kara Chroma Proxy";
     frame.src = window.location.href;
     frame.allow = "accelerometer; autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; geolocation; microphone; camera; payment; picture-in-picture";
     frame.referrerPolicy = "no-referrer";
@@ -338,7 +338,7 @@ export default function SettingsPage({
                   <span className="text-xs text-[var(--text-faint)]">{savedRelays.length} saved</span>
                 </div>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  Kara probes each relay's /health endpoint to wake sleeping hosts, then tries saved relays in order if one stays unavailable. Hosts must expose the Kara Wisp health endpoint and allow cross-origin health checks.
+                  Kara Chroma probes each relay's /health endpoint to wake sleeping hosts, then tries saved relays in order if one stays unavailable. Hosts must expose the Kara Wisp health endpoint and allow cross-origin health checks.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr_auto] gap-2">
                   <input
@@ -366,7 +366,7 @@ export default function SettingsPage({
                 </div>
                 {savedRelays.length === 0 ? (
                   <p className="text-xs text-[var(--text-faint)] rounded-lg border border-dashed p-3 text-center" style={{ borderColor: "var(--border-primary)" }}>
-                    Built-in Kara relays will appear here automatically. You can add your own relay above.
+                    Built-in Kara Chroma relays will appear here automatically. You can add your own relay above.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -400,7 +400,7 @@ export default function SettingsPage({
                     ))}
                   </div>
                 )}
-                <p className="text-[11px] text-[var(--text-faint)] leading-relaxed">Saved on this browser and this Kara website only. It won't automatically sync to another device. Wake-up attempts cannot override a host's sleep policy, and fallback only uses relays saved here.</p>
+                <p className="text-[11px] text-[var(--text-faint)] leading-relaxed">Saved on this browser and this Kara Chroma website only. It won't automatically sync to another device. Wake-up attempts cannot override a host's sleep policy, and fallback only uses relays saved here.</p>
               </div>
               <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
                 <h3 className="text-sm font-medium text-[var(--text-primary)] flex items-center gap-2">
@@ -410,7 +410,7 @@ export default function SettingsPage({
                   <li>Deploy this repository on any host that supports Docker or Node.js 22 and persistent WebSocket connections. The root <code className="text-[var(--accent-bright)]">Dockerfile</code> is the universal deployment entrypoint.</li>
                   <li>Keep <code className="text-[var(--accent-bright)]">render.yaml</code> for the existing Render deployment. The existing Railway configuration is also retained.</li>
                   <li>Set <code className="text-[var(--accent-bright)]">ALLOWED_ORIGINS</code> to your exact Kara website origin.</li>
-                  <li><code className="text-[var(--accent-bright)]">WISP_TOKEN</code> is optional. Kara's current setup does not send a token.</li>
+                  <li><code className="text-[var(--accent-bright)]">WISP_TOKEN</code> is optional. Kara Chroma's current setup does not send a token.</li>
                   <li>Copy the host's HTTPS address, change it to <code className="text-[var(--accent-bright)]">wss://</code>, and append <code className="text-[var(--accent-bright)]">/wisp/</code>.</li>
                   <li>Paste the endpoint above and save.</li>
                 </ol>
@@ -511,7 +511,7 @@ export default function SettingsPage({
                 />
                 <label htmlFor="kara-translate-enabled" className="cursor-pointer">
                   <span className="block text-sm font-medium text-[var(--text-primary)]">Enable page translation</span>
-                  <span className="block text-xs text-[var(--text-muted)] mt-1 leading-relaxed">Routes pages through Google's translated-site service. Turn it off to return to direct proxy loading. Google fetches the translated copy, so this is less private than using Kara's relay alone.</span>
+                  <span className="block text-xs text-[var(--text-muted)] mt-1 leading-relaxed">Routes pages through Google's translated-site service. Turn it off to return to direct proxy loading. Google fetches the translated copy, so this is less private than using Kara Chroma's relay alone.</span>
                 </label>
               </div>
               <div>
@@ -532,7 +532,7 @@ export default function SettingsPage({
                     ["th", "Thai"], ["id", "Indonesian"], ["sv", "Swedish"], ["he", "Hebrew"],
                   ].map(([code, name]) => <option key={code} value={code}>{name}</option>)}
                 </select>
-                <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed">Kara uses Google's translated-site proxy. It works best on public, text-heavy pages. Some interactive sites, sign-ins, and media players may not work correctly, and video audio is not translated.</p>
+                <p className="text-xs text-[var(--text-muted)] mt-2 leading-relaxed">Kara Chroma uses Google's translated-site proxy. It works best on public, text-heavy pages. Some interactive sites, sign-ins, and media players may not work correctly, and video audio is not translated.</p>
               </div>
             </div>
           )}
@@ -653,7 +653,7 @@ export default function SettingsPage({
                   />
                   <label htmlFor="tab-cloak-enabled" className="cursor-pointer">
                     <span className="block text-sm font-medium text-[var(--text-primary)]">Enable tab cloaking</span>
-                    <span className="block text-xs text-[var(--text-muted)] mt-1 leading-relaxed">Customize the title and favicon shown for the Kara tab. This changes the browser's tab appearance, not the address bar or network identity.</span>
+                    <span className="block text-xs text-[var(--text-muted)] mt-1 leading-relaxed">Customize the title and favicon shown for the Kara Chroma tab. This changes the browser's tab appearance, not the address bar or network identity.</span>
                   </label>
                 </div>
                 <div>
@@ -788,7 +788,7 @@ export default function SettingsPage({
               </div>
 
               <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "var(--border-subtle)", background: "var(--bg-surface)" }}>
-                <h3 className="text-sm font-medium text-[var(--text-primary)] flex items-center gap-2"><Eye size={15} className="text-[var(--accent)]" />Open Kara in about:blank</h3>
+                <h3 className="text-sm font-medium text-[var(--text-primary)] flex items-center gap-2"><Eye size={15} className="text-[var(--accent)]" />Open Kara Chroma in about:blank</h3>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">Opens a new about:blank tab containing Kara in a full-screen embedded view. The outer tab can retain your chosen title and favicon while its address remains about:blank. Browser popup and iframe policies may prevent this on some devices.</p>
                 <button type="button" onClick={openAboutBlank} className="btn-primary">
                   <ExternalLink size={15} /> Open about:blank tab
@@ -861,14 +861,14 @@ export default function SettingsPage({
               <div className="pt-3 border-t" style={{ borderColor: "var(--border-subtle)" }}>
                 <button
                   onClick={() => {
-                    if (confirm("NUCLEAR RESET: This permanently deletes Kara's local data, saved tabs, browsing history, bookmarks, vault, cached files, IndexedDB databases, and service workers for this website. This cannot be undone. Continue?")) onResetAll();
+                    if (confirm("NUCLEAR RESET: This permanently deletes Kara Chroma's local data, saved tabs, browsing history, bookmarks, vault, cached files, IndexedDB databases, and service workers for this website. This cannot be undone. Continue?")) onResetAll();
                   }}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border transition hover:bg-red-500/10"
                   style={{ borderColor: "rgba(239,68,68,.55)", color: "#f87171" }}
                 >
                   <Trash2 size={15} /> Nuclear Reset
                 </button>
-                <p className="text-xs text-[var(--text-faint)] mt-2 leading-relaxed">Erases Kara's local storage, session tabs, IndexedDB, Cache Storage, service workers, settings, history, bookmarks, vault, and saved proxy data, then reloads. Safari-managed cookies and browser website data must still be cleared in iOS Settings.</p>
+                <p className="text-xs text-[var(--text-faint)] mt-2 leading-relaxed">Erases Kara Chroma's local storage, session tabs, IndexedDB, Cache Storage, service workers, settings, history, bookmarks, vault, and saved proxy data, then reloads. Safari-managed cookies and browser website data must still be cleared in iOS Settings.</p>
               </div>
             </div>
           )}
