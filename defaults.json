@@ -61,12 +61,12 @@
   "logoOptions": [
     {
       "id": "kara",
-      "name": "Kara",
+      "name": "Kara (Original)",
       "src": "/Kara.png"
     },
     {
       "id": "kara2",
-      "name": "Kara 2",
+      "name": "Kara Chroma",
       "src": "/Kara2.png"
     }
   ]
