@@ -15,6 +15,7 @@ import type {
   EncryptedVault, BackupFile, SearchEngine, ProxyStats, CustomPalette, SpeedTestResult,
 } from "@/proxy/types";
 import { TRACKER_DOMAINS } from "@/proxy/types";
+import defaults from "../defaults.json";
 import {
   buildSearchUrl, createTab, getSearchEngine,
   loadBookmarks, loadCustomEngines, loadEncryptedVault, loadHistory, loadSettings,
@@ -55,6 +56,13 @@ function applyTabFavicon(faviconUrl: string) {
 
 function App() {
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
+  const [defaultLogo, setDefaultLogo] = useState(() => {
+    const options = defaults.logoOptions ?? [];
+    try {
+      const saved = localStorage.getItem("kara.defaultLogo");
+      return options.some((logo) => logo.src === saved) ? saved! : (options[0]?.src ?? "/Kara.png");
+    } catch { return options[0]?.src ?? "/Kara.png"; }
+  });
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [shortcuts, setShortcuts] = useState<Shortcut[]>(() => loadShortcuts());
   const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => loadBookmarks());
@@ -127,8 +135,8 @@ function App() {
     document.title = enabled && settings.tabCloakTitle.trim()
       ? settings.tabCloakTitle.trim()
       : "Kara Chroma's Proxy";
-    applyTabFavicon(enabled ? settings.tabCloakFavicon : "/Kara.png");
-  }, [settings.tabCloakEnabled, settings.tabCloakTitle, settings.tabCloakFavicon]);
+    applyTabFavicon(enabled ? settings.tabCloakFavicon : defaultLogo);
+  }, [settings.tabCloakEnabled, settings.tabCloakTitle, settings.tabCloakFavicon, defaultLogo]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -143,6 +151,7 @@ function App() {
   }, [settings.themeColor, settings.themeMode, settings.customPaletteId, customPalettes]);
 
   useEffect(() => saveHistory(history), [history]);
+  useEffect(() => { try { localStorage.setItem("kara.defaultLogo", defaultLogo); } catch {} }, [defaultLogo]);
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.enabled", String(proxyPalsEnabled)); } catch {} }, [proxyPalsEnabled]);
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.unlocked", String(palsUnlocked)); } catch {} }, [palsUnlocked]);
   useEffect(() => { try { localStorage.setItem("kara.proxyPals.selected", selectedPal); } catch {} }, [selectedPal]);
@@ -398,7 +407,7 @@ function App() {
       <header className="flex items-center gap-2 px-3 py-2.5 border-b shrink-0" style={{ borderColor: "var(--border-primary)", background: "var(--bg-base)" }}>
         <button onClick={handleBrandTap} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--btn-hover)] transition shrink-0" aria-label="Home">
           <span className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center shadow-lg" style={{ background: "var(--accent-grad-from)", boxShadow: "0 4px 12px var(--accent-shadow)" }}>
-            <img src="/Kara.png" alt="Kara" className="w-full h-full object-cover" />
+            <img src={defaultLogo} alt="Kara" className="w-full h-full object-cover" />
           </span>
           <span className="text-sm font-bold tracking-tight hidden sm:block">Kara Chroma's Proxy</span>
         </button>
@@ -412,7 +421,7 @@ function App() {
 
       <TabBar tabs={tabs} activeTabId={activeTabId} onSelect={selectTab} onClose={closeTab} onNew={newTab} />
       {showStartPage && !historyOpen ? (
-        <StartPage shortcuts={shortcuts} bookmarks={bookmarks} onLaunch={(u) => navigateTo(u)} onAddShortcut={addShortcut} onRemoveShortcut={removeShortcut} onAddBookmark={addBookmark} onRemoveBookmark={removeBookmark} onShowHelp={() => setHelpOpen(true)} />
+        <StartPage logo={defaultLogo} shortcuts={shortcuts} bookmarks={bookmarks} onLaunch={(u) => navigateTo(u)} onAddShortcut={addShortcut} onRemoveShortcut={removeShortcut} onAddBookmark={addBookmark} onRemoveBookmark={removeBookmark} onShowHelp={() => setHelpOpen(true)} />
       ) : statsOpen ? (
         <StatsDashboard stats={stats} history={history} relay={settings.relay} speedTests={speedTests} onSpeedTest={handleSpeedTest} onAddBlockedDomain={addBlockedDomain} onRemoveBlockedDomain={removeBlockedDomain} onAllowDomain={allowDomain} onRemoveAllowed={removeAllowed} onClose={() => setStatsOpen(false)} />
       ) : historyOpen ? (
@@ -423,7 +432,7 @@ function App() {
         <ProxyView key={tab.id} iframeUrl={tab.iframeUrl} relay={settings.relay} relayToken={settings.relayToken} blockTrackers={settings.blockTrackers} blockedDomains={blockedDomains} loading={tab.loading} error={tab.error} hidden={tab.id !== activeTabId || showStartPage || statsOpen || historyOpen} onLoad={() => { updateTab(tab.id, { loading: false }); if (tab.id === activeTabId) window.dispatchEvent(new CustomEvent("kara:mascot-action", { detail: { action: "happy", duration: 2500 } })); }} onError={(message) => handleProxyError(tab.id, message)} onHome={() => { updateTab(tab.id, { url: null, iframeUrl: null, loading: false, error: null }); if (tab.id === activeTabId) setInput(""); }} onNavigate={(url, title) => handleProxiedNavigation(tab.id, url, title)} onRelayChange={handleRelayChange} autofillPayload={tab.id === activeTabId ? autofillPayload : null} inspectorOpen={tab.id === activeTabId && inspectorOpen} onCloseInspector={() => setInspectorOpen(false)} />
       ))}
 
-      <SettingsPage open={settingsOpen} settings={settings} history={history} bookmarks={bookmarks} vault={encryptedVault} customEngines={customEngines} stats={stats} onPreviewFavicon={applyTabFavicon} customPalettes={customPalettes} onAddPalette={addPalette} onRemovePalette={removePalette} onSelectPalette={selectPalette} onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} onClearHistory={clearHistory} onClearBookmarks={clearBookmarks} onResetAll={resetAll} onImportBackup={importBackup} onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }} />
+      <SettingsPage defaultLogo={defaultLogo} onDefaultLogoChange={setDefaultLogo} open={settingsOpen} settings={settings} history={history} bookmarks={bookmarks} vault={encryptedVault} customEngines={customEngines} stats={stats} onPreviewFavicon={applyTabFavicon} customPalettes={customPalettes} onAddPalette={addPalette} onRemovePalette={removePalette} onSelectPalette={selectPalette} onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} onClearHistory={clearHistory} onClearBookmarks={clearBookmarks} onResetAll={resetAll} onImportBackup={importBackup} onOpenVault={() => { setSettingsOpen(false); setVaultOpen(true); }} onAddEngine={addCustomEngine} onRemoveEngine={removeCustomEngine} onOpenStats={() => { setSettingsOpen(false); setStatsOpen(true); }} />
 
       <ProxyPal enabled={palsUnlocked && proxyPalsEnabled} mascot={activeMascot} action={mascotAction} />
       {palsUnlocked && palPickerOpen && <div className="fixed inset-0 z-[2147483646] flex items-center justify-center bg-black/70 p-4"><section className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl" style={{ background: "var(--bg-base)", borderColor: "var(--border-primary)" }}><div className="flex items-center justify-between mb-4"><h2 className="font-bold text-lg">Proxy Pals</h2><button onClick={() => setPalPickerOpen(false)} aria-label="Close">✕</button></div><label className="block text-sm mb-2">Choose your companion</label><select className="w-full rounded-lg p-3 mb-4" value={selectedPal} onChange={(e) => setSelectedPal(e.target.value)}><option value="theme">Follow current theme</option><option value="kara">Kara · Crimson</option><option value="bert">Bert · Azure</option><option value="emily">Emily · Emerald</option><option value="amber">Amber · Amber</option><option value="james">James · Violet</option><option value="lyte">Lyte</option></select><label className="flex items-center gap-2 text-sm mb-4"><input type="checkbox" checked={proxyPalsEnabled} onChange={(e) => setProxyPalsEnabled(e.target.checked)} /> Show my Proxy Pal</label><p className="text-xs mb-4" style={{ color: "var(--text-muted)" }}>Your companion can be dragged around the screen. Your choice is saved on this device.</p><button className="w-full rounded-lg p-2.5 font-semibold" style={{ background: "var(--accent)", color: "white" }} onClick={() => setPalPickerOpen(false)}>Done</button></section></div>}
