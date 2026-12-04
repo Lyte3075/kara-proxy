@@ -126,7 +126,7 @@ function App() {
     const enabled = settings.tabCloakEnabled;
     document.title = enabled && settings.tabCloakTitle.trim()
       ? settings.tabCloakTitle.trim()
-      : "Kara's Proxy";
+      : "Kara Chroma's Proxy";
     applyTabFavicon(enabled ? settings.tabCloakFavicon : "/Kara.png");
   }, [settings.tabCloakEnabled, settings.tabCloakTitle, settings.tabCloakFavicon]);
 
@@ -400,7 +400,7 @@ function App() {
           <span className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center shadow-lg" style={{ background: "var(--accent-grad-from)", boxShadow: "0 4px 12px var(--accent-shadow)" }}>
             <img src="/Kara.png" alt="Kara" className="w-full h-full object-cover" />
           </span>
-          <span className="text-sm font-bold tracking-tight hidden sm:block">Kara's Proxy</span>
+          <span className="text-sm font-bold tracking-tight hidden sm:block">Kara Chroma's Proxy</span>
         </button>
         <AddressBar value={input} loading={activeTab.loading} canGoBack={canGoBack} canGoForward={canGoForward} onChange={setInput} onSubmit={(v) => navigateTo(v)} onBack={goBack} onForward={goForward} onReload={reload} proxied={proxied} searchEngine={searchEngine} />
         <div className="flex items-center gap-0.5 shrink-0">
