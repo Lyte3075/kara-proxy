@@ -57,5 +57,17 @@
       "title": "RE:ANIME",
       "url": "https://reanime.cz/"
     }
+  ],
+  "logoOptions": [
+    {
+      "id": "kara",
+      "name": "Kara",
+      "src": "/Kara.png"
+    },
+    {
+      "id": "kara2",
+      "name": "Kara 2",
+      "src": "/Kara2.png"
+    }
   ]
 }
