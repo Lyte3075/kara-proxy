@@ -1,6 +1,6 @@
-# Kara's Proxy
+# Kara Chroma's Proxy
 
-Kara's Proxy has a Vite + React frontend and a separate Node.js Wisp relay. They are deployed independently.
+Kara Chroma's Proxy has a Vite + React frontend and a separate Node.js Wisp relay. They are deployed independently.
 
 ## Project layout
 
@@ -85,4 +85,4 @@ Don't put backend secrets in the frontend or in `defaults.json`.
 
 ## Notes
 
-The old Cloudflare Worker in `worker/` is a separate, legacy HTTP/WebSocket proxy. It is not the Node.js Wisp relay used by the current Scramjet setup. For a new Kara deployment, use the Vite (React) frontend and the Node.js relay described above.
+The old Cloudflare Worker in `worker/` is a separate, legacy HTTP/WebSocket proxy. It is not the Node.js Wisp relay used by the current Scramjet setup. For a new Kara Chroma deployment, use the Vite (React) frontend and the Node.js relay described above.

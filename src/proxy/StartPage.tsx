@@ -4,6 +4,7 @@ import type { Shortcut, Bookmark } from "@/proxy/types";
 import { initialOf, hostnameOf } from "@/proxy/utils";
 
 interface StartPageProps {
+  logo: string;
   shortcuts: Shortcut[];
   bookmarks: Bookmark[];
   onLaunch: (url: string) => void;
@@ -14,7 +15,7 @@ interface StartPageProps {
   onShowHelp: () => void;
 }
 
-export default function StartPage({ shortcuts, bookmarks, onLaunch, onAddShortcut, onRemoveShortcut, onAddBookmark, onRemoveBookmark, onShowHelp }: StartPageProps) {
+export default function StartPage({ logo, shortcuts, bookmarks, onLaunch, onAddShortcut, onRemoveShortcut, onAddBookmark, onRemoveBookmark, onShowHelp }: StartPageProps) {
   const [addShortcutOpen, setAddShortcutOpen] = useState(false);
   const [addBookmarkOpen, setAddBookmarkOpen] = useState(false);
 
@@ -27,9 +28,9 @@ export default function StartPage({ shortcuts, bookmarks, onLaunch, onAddShortcu
             className="inline-flex items-center justify-center w-16 h-16 rounded-2xl border mb-5"
             style={{ background: "var(--accent-glow)", borderColor: "var(--accent-soft)", boxShadow: "0 0 24px var(--accent-glow)" }}
           >
-            <img src="/Kara.png" alt="Kara" className="w-full h-full object-cover rounded-2xl" />
+            <img src={logo} alt="Kara" className="w-full h-full object-cover rounded-2xl" />
           </div>
-          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight mb-2">Kara's Proxy</h1>
+          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight mb-2">Kara Chroma's Proxy</h1>
           <p className="text-[var(--text-muted)] max-w-md mx-auto leading-relaxed">
             A private, relay-backed browser. Type a URL above or pick a shortcut below.
           </p>

@@ -2,17 +2,17 @@
   "wispServers": [
     {
       "id": "kara-enzonic",
-      "name": "Kara Wisp (Enzonic)",
+      "name": "Kara Chroma's Proxy Wisp (Enzonic)",
       "url": "wss://kara-wisp.enzonic.dev/"
     },
     {
       "id": "kara-render",
-      "name": "Kara Proxy Wisp (Render)",
+      "name": "Kara Chroma's Proxy Wisp (Render)",
       "url": "wss://kara-wisp-relay-p9eh.onrender.com/wisp/"
     },
     {
       "id": "kara-experimental",
-      "name": "Kara Wisp (Experimental)",
+      "name": "Kara Chroma's Proxy Wisp (Experimental)",
       "url": "wss://kara-experimental.enzonic.dev/"
     }
   ],
@@ -56,6 +56,18 @@
       "id": "reanime",
       "title": "RE:ANIME",
       "url": "https://reanime.cz/"
+    }
+  ],
+  "logoOptions": [
+    {
+      "id": "kara",
+      "name": "Kara (Original)",
+      "src": "/Kara.png"
+    },
+    {
+      "id": "kara2",
+      "name": "Kara Chroma",
+      "src": "/Kara2.png"
     }
   ]
 }
