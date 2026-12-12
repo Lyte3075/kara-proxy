@@ -68,6 +68,11 @@
       "id": "kara2",
       "name": "Kara Chroma",
       "src": "/Kara2.png"
+    },
+    {
+      "id": "kara3",
+      "name": "Sketch",
+      "src": "/Kara3.png"
     }
   ]
 }
