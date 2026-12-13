@@ -1,7 +1,7 @@
 {
-  "name": "Kara Chroma’s Proxy — Private Web Relay",
-  "short_name": "Kara Chroma",
-  "description": "Kara Chroma’s private, relay-backed browser.",
+  "name": "Kara Chroma’s Proxy",
+  "short_name": "Kara Chroma's Proxy",
+  "description": "Kara Chroma’s Proxy.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#090b10",
