@@ -6,6 +6,11 @@
       "url": "wss://kara-wisp.enzonic.dev/"
     },
     {
+      "id": "kara-bonto",
+      "name": "Kara Chroma's Proxy Wisp (Bonto)",
+      "url": "wss://k-relay.bonto.page/"
+    },
+    {
       "id": "kara-render",
       "name": "Kara Chroma's Proxy Wisp (Render)",
       "url": "wss://kara-wisp-relay-p9eh.onrender.com/wisp/"
